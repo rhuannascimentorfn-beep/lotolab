@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#161A1F</color>
-    <color name="barra">#161A1F</color>
+    <color name="topo">#87007E</color>
+    <color name="bg">#171A1D</color>
+    <color name="barra">#171A1D</color>
 </resources>

@@ -5,6 +5,7 @@ Os arquivos ficam em `versoes/`; `LotoLab.apk` e `LotoLab.html` na raiz são sem
 
 | Versão | Data | APK | O que mudou |
 |---|---|---|---|
+| 4.1 | 2026-11-12 | 1051 KB | visual no padrão dos outros apps: início com cartões, cor da loteria, fontes Barlow e Plex Mono |
 | 4.0 | 2026-11-12 | 844 KB | repaginação completa: motor único para 5 loterias, estatística comparada com o acaso, conferência automática de Meus jogos, visual novo; sem contas, palpite, espiral e Super Sete |
 | 3.0 | 2026-09-09 | 3698 KB | (legado) app antigo: servidor Node rodando dentro do WebView, contas, palpite da casa, espiral 3D. Código em `versoes/legado/` |
 | 2.0 | 2026-09-03 | 3688 KB | (legado) primeira versão em APK do painel "Jogos da Loto Lab" |

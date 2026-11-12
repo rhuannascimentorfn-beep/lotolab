@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- mesma cor do topo e da barra de abas da página (a "surface" do CSS) -->
+    <!-- topo: o alto do degradê da Lotofácil; a página repinta a barra de status na cor
+         da loteria escolhida. bg e barra: a "surface" do CSS (fundo e barra de baixo). -->
+    <color name="topo">#990F90</color>
     <color name="bg">#FFFFFF</color>
     <color name="barra">#FFFFFF</color>
-    <color name="icone_fundo">#111418</color>
+    <color name="icone_fundo">#930089</color>
+    <color name="icone_inicio">#990F90</color>
+    <color name="icone_fim">#670060</color>
 </resources>

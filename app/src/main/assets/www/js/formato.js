@@ -21,6 +21,15 @@
     return moeda(v);
   }
 
+  /* "R$ 5 mi", "R$ 1,6 bi", "R$ 600 mil": cabe na faixa de números do início */
+  function moedaMini(v) {
+    const casa = (x) => dec(x, x < 10 && Math.abs(x - Math.round(x)) >= 0.05 ? 1 : 0);
+    if (v >= 1e9) return 'R$ ' + casa(v / 1e9) + ' bi';
+    if (v >= 1e6) return 'R$ ' + casa(v / 1e6) + ' mi';
+    if (v >= 1e3) return 'R$ ' + int(v / 1e3) + ' mil';
+    return moeda(v);
+  }
+
   /* chance como "1 em 3.268.760" */
   function umEm(p) {
     if (!p) return '—';
@@ -36,6 +45,8 @@
   const data = (iso) => { if (!iso) return '—'; const p = partes(iso); return `${String(p.d).padStart(2, '0')}/${String(p.m).padStart(2, '0')}/${p.a}`; };
   const dataCurta = (iso) => { if (!iso) return '—'; const p = partes(iso); return `${String(p.d).padStart(2, '0')}/${String(p.m).padStart(2, '0')}`; };
   const diaSemana = (iso) => (iso ? DIAS[partes(iso).dt.getUTCDay()] : '');
+  /* "qui 12/11" */
+  const diaCurto = (iso) => (iso ? DIAS[partes(iso).dt.getUTCDay()].slice(0, 3) + ' ' + dataCurta(iso) : '—');
   const dataLonga = (iso) => { if (!iso) return '—'; const p = partes(iso); return `${DIAS[p.dt.getUTCDay()]}, ${p.d} de ${MESES[p.m - 1]} de ${p.a}`; };
   const hora = (isoDataHora) => {
     const t = new Date(isoDataHora);
@@ -59,5 +70,5 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  LL.fmt = { moeda, moedaCurta, int, dec, pct, umEm, data, dataCurta, diaSemana, dataLonga, hora, quando, plural, esc };
+  LL.fmt = { moeda, moedaCurta, moedaMini, int, dec, pct, umEm, data, dataCurta, diaSemana, diaCurto, dataLonga, hora, quando, plural, esc };
 })(typeof window !== 'undefined' ? (window.LL = window.LL || {}) : (globalThis.LL = globalThis.LL || {}));

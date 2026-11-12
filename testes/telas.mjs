@@ -2,9 +2,10 @@
  * Fotos das telas do LotoLab num Chrome sem janela:  node testes/telas.mjs
  *
  * Abre o app (app/src/main/assets/www/index.html) como celular e como
- * computador, nos temas claro e escuro, passa pelas cinco abas e pelas cinco
- * loterias, gera, confere e salva apostas, e guarda as fotos em testes/fotos/.
- * No fim lista qualquer erro de JavaScript que a página tenha dado.
+ * computador, nos temas claro e escuro. Anda pelo início e pelas cinco telas
+ * tocando nos cartões e no "voltar", troca de loteria pelo cabeçalho e pela
+ * folha da barra de título, gera, confere e salva apostas, e guarda as fotos em
+ * testes/fotos/. No fim lista qualquer erro de JavaScript que a página tenha dado.
  * Usa a internet de verdade: o app consulta a CAIXA como faria no celular.
  */
 import { createRequire } from 'node:module';
@@ -21,25 +22,37 @@ mkdirSync(FOTOS, { recursive: true });
 for (const f of readdirSync(FOTOS)) if (f.endsWith('.png')) rmSync(join(FOTOS, f));
 
 const c = await abrir();
-/* na foto da página inteira a barra de abas (fixa) ficaria no meio: some só durante a foto */
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+/* na foto da página inteira a barra de baixo (grudada na tela) ficaria no meio: solta só durante a foto */
 const foto = async (nome, inteira = true) => {
-  if (inteira) await c.js("(function(){var s=document.createElement('style');s.id='semAbas';s.textContent='@media (max-width:899px){.abas{display:none!important}}';document.head.appendChild(s);return 1})()");
+  if (inteira) await c.js('window.scrollTo(0, 0)');
+  if (inteira) await c.js("(function(){var s=document.createElement('style');s.id='semBarra';s.textContent='.bar{position:static!important}';document.head.appendChild(s);return 1})()");
   await c.foto(join(FOTOS, nome + '.png'), inteira);
-  if (inteira) await c.js("(function(){var s=document.getElementById('semAbas');if(s)s.remove();return 1})()");
+  if (inteira) await c.js("(function(){var s=document.getElementById('semBarra');if(s)s.remove();return 1})()");
 };
 const clicar = (sel) => c.js(`(function(){var e=document.querySelector(${JSON.stringify(sel)});if(!e)throw new Error('não achei ${sel.replace(/'/g, '')}');
   if (typeof e.click === 'function') e.click(); else e.dispatchEvent(new MouseEvent('click', { bubbles: true }));return true})()`);
-const aba = async (a) => { await clicar(`.aba[data-aba="${a}"]`); await new Promise((r) => setTimeout(r, 350)); };
-const loteria = async (id) => { await clicar(`.chip-loteria[data-id="${id}"]`); await new Promise((r) => setTimeout(r, 450)); };
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const telaAtual = () => c.js("LL.app.estado.tela");
+/* anda como a pessoa: volta ao início pela seta e toca no cartão */
+const tela = async (t) => {
+  if (await telaAtual() !== 'inicio') { await clicar('.tela:not([hidden]) .appbar .back'); await espera(350); }
+  if (t !== 'inicio') { await clicar(`.menu-btn[data-tela="${t}"]`); await espera(400); }
+};
+/* no início troca pelo cabeçalho; nas telas, pela folha da barra de título */
+const loteria = async (id) => {
+  if (await telaAtual() === 'inicio') await clicar(`#loterias [data-id="${id}"]`);
+  else { await clicar('.tela:not([hidden]) .lot-chip'); await espera(200); await clicar(`#folhaCorpo .opt[data-id="${id}"]`); }
+  await espera(450);
+};
 async function esperarSinc() {
   for (let i = 0; i < 80; i++) {
-    const t = await c.js("document.getElementById('statusTopo').textContent");
-    if (!/Consultando|Baixando/.test(t)) return t;
+    const t = await c.js("(document.querySelector('.tela:not([hidden]) .conexao')||document.querySelector('.conexao')).className");
+    if (!/rodando/.test(t)) return await c.js("document.querySelector('.conexao .tx').textContent");
     await espera(250);
   }
   return 'demorou';
 }
+const corDestaque = () => c.js("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()");
 
 let falhas = 0;
 function confere(cond, msg) { if (!cond) { falhas++; console.log('  FALHOU: ' + msg); } }
@@ -51,60 +64,84 @@ try {
   await c.ir(URL);
   console.log('status:', await esperarSinc());
   await espera(800);
-  await foto('01-celular-resultado-lotofacil');
-  confere(await c.js("document.querySelectorAll('#s-resultado .bolas.g .bola').length") === 15, '15 bolas no último resultado');
+  await foto('01-celular-inicio-lotofacil', false);
+  confere(await c.js("document.querySelectorAll('#menu .menu-btn').length") === 5, '5 cartões no início');
+  confere(/\d/.test(await c.js("document.querySelector('#strip b').textContent")), 'faixa do início mostra o último concurso');
+  confere(await corDestaque() === '#930089', 'Lotofácil pinta o app de roxo');
 
-  await aba('estatisticas');
-  await foto('02-celular-estatisticas-lotofacil');
+  await tela('resultado');
+  await foto('02-celular-resultado-lotofacil');
+  confere(await c.js("document.querySelectorAll('#s-resultado .ficha-top .bola').length") === 15, '15 bolas no último resultado');
+  const tratado = await c.js('window.voltar()');      // o que o MainActivity chama no "voltar"
+  await espera(400);
+  confere(tratado === true && await telaAtual() === 'inicio', 'voltar do Android leva ao início');
+  confere(await c.js('window.voltar()') === false, 'no início o voltar do Android fecha o app');
+
+  await tela('estatisticas');
+  await foto('03-celular-estatisticas-lotofacil');
   await clicar('.calor button[data-n="20"]');
   await clicar('#graficoEstrutura .alvo[data-indice="5"]');
-  await foto('03-celular-estatisticas-selecao', false);
+  await foto('04-celular-estatisticas-selecao', false);
   confere(/Dezena 20/.test(await c.js("document.querySelector('.info-sel').textContent")), 'tocar dezena mostra os números');
 
-  await aba('gerador');
-  await foto('04-celular-gerador');
+  await tela('gerador');
+  await foto('05-celular-gerador');
   await clicar('[data-acao="gerar"]');
-  await espera(300);
-  await foto('05-celular-gerador-resultado');
+  await espera(700);
+  await foto('06-celular-gerador-resultado', false);
   confere(await c.js("document.querySelectorAll('#apostasGeradas .aposta').length") === 5, 'gerou 5 apostas');
+  await c.js('window.scrollTo(0, 1e6)');
+  await espera(300);
+  await foto('06b-celular-gerador-fim', false);
+  confere(await c.js(`(function(){var b=document.querySelector('#s-gerador .bar').getBoundingClientRect();
+    var n=document.querySelector('#apostasGeradas .nota').getBoundingClientRect();return n.bottom<=b.top+1})()`), 'barra de baixo não cobre o fim da tela');
   await clicar('[data-acao="ger-salvar"][data-i="0"]');
   await clicar('[data-acao="ger-conferir"][data-i="1"]');
-  await espera(300);
-  await foto('06-celular-conferir-aposta-gerada');
-  confere(/Retrospecto/.test(await c.js("document.getElementById('s-conferir').textContent")), 'conferir mostra retrospecto');
+  await espera(400);
+  await foto('07-celular-conferir-aposta-gerada');
+  confere(/Retrospecto/i.test(await c.js("document.getElementById('s-conferir').textContent")), 'conferir mostra retrospecto');
   await clicar('[data-acao="conf-salvar"]');
 
-  await aba('jogos');
-  await foto('07-celular-meus-jogos');
-  confere(await c.js("document.querySelectorAll('.jogo-salvo').length") === 2, '2 apostas em Meus jogos');
+  await tela('jogos');
+  await foto('08-celular-meus-jogos');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 2, '2 apostas em Meus jogos');
 
-  await aba('resultado');
+  await tela('resultado');
   await c.js('LL.app.abrirConcurso(3800)');
   await espera(2500);
-  await foto('08-celular-detalhe-concurso', false);
+  await foto('09-celular-detalhe-concurso', false);
   await clicar('[data-acao="fechar-folha"]');
-  await clicar('#btnSobre');
+  await tela('inicio');
+  await clicar('.engrenagem');
+  await espera(250);
+  await foto('10-celular-ajustes', false);
+  await clicar('#folhaCorpo [data-acao="sobre"]');
   await espera(300);
-  await foto('09-celular-sobre', false);
+  await foto('11-celular-sobre', false);
   await clicar('[data-acao="fechar-folha"]');
 
   for (const [i, id] of ['megasena', 'quina', 'lotomania', 'diadesorte'].entries()) {
+    await tela('inicio');
     await loteria(id);
     await esperarSinc();
-    await aba('resultado');
-    await foto(`1${i}-celular-resultado-${id}`);
-    await aba('estatisticas');
-    await foto(`1${i}-celular-estatisticas-${id}`);
+    await espera(300);
+    await foto(`1${i + 2}-celular-inicio-${id}`, false);
+    await tela('resultado');
+    await foto(`1${i + 2}-celular-resultado-${id}`);
+    await tela('estatisticas');
+    await foto(`1${i + 2}-celular-estatisticas-${id}`);
   }
-  await aba('conferir');
+  confere(await corDestaque() !== '#930089', 'trocar de loteria troca a cor');
+  await tela('conferir');
   await clicar('[data-acao="conf-completar"]');
-  await espera(200);
-  await foto('15-celular-conferir-diadesorte');
-  await loteria('lotomania');
-  await aba('gerador');
+  await espera(250);
+  await foto('16-celular-conferir-diadesorte');
+  await loteria('lotomania');          // pela folha da barra de título
+  confere(await c.js("LL.app.estado.loteria") === 'lotomania', 'troca pela barra de título');
+  await tela('gerador');
   await clicar('[data-acao="gerar"]');
-  await espera(400);
-  await foto('16-celular-gerador-lotomania');
+  await espera(700);
+  await foto('17-celular-gerador-lotomania');
 
   /* ---------- app antigo: jogos salvos migram ---------- */
   await c.js(`localStorage.setItem('lotolab:file:data/saved-games.json', JSON.stringify([
@@ -113,43 +150,47 @@ try {
     {modalidade:'supersete',dezenas:'1-2-3-4-5-6-7',concurso_base:800}])); localStorage.removeItem('lotolab.v4.migrado'); true`);
   await c.ir(URL);
   await espera(700);
-  await aba('jogos');
-  await foto('17-celular-jogos-migrados');
-  confere(await c.js("document.querySelectorAll('.jogo-salvo').length") === 4, 'migrou 2 jogos do app antigo (total 4)');
+  await tela('jogos');
+  await foto('18-celular-jogos-migrados');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 4, 'migrou 2 jogos do app antigo (total 4)');
 
   /* ---------- celular, tema escuro ---------- */
   await c.tema(true);
+  await tela('inicio');
   await loteria('lotofacil');
-  await aba('resultado');
-  await foto('20-escuro-resultado');
-  await aba('estatisticas');
-  await foto('21-escuro-estatisticas');
-  await aba('gerador');
-  await foto('22-escuro-gerador');
-  await aba('jogos');
-  await foto('23-escuro-jogos');
+  await foto('20-escuro-inicio', false);
+  await tela('resultado');
+  await foto('21-escuro-resultado');
+  await tela('estatisticas');
+  await foto('22-escuro-estatisticas');
+  await tela('gerador');
+  await foto('23-escuro-gerador');
+  await tela('jogos');
+  await foto('24-escuro-jogos');
 
   /* ---------- computador ---------- */
   await c.tema(false);
   await c.tela(1366, 900, false);
   await c.ir(URL);
   await espera(600);
-  await aba('resultado');
-  await foto('30-pc-resultado');
-  await aba('estatisticas');
-  await foto('31-pc-estatisticas');
-  await aba('gerador');
+  await foto('30-pc-inicio', false);
+  await tela('resultado');
+  await foto('31-pc-resultado');
+  await tela('estatisticas');
+  await foto('32-pc-estatisticas');
+  await tela('gerador');
   await clicar('[data-acao="gerar"]');
-  await espera(300);
-  await foto('32-pc-gerador');
-  await aba('conferir');
-  await foto('33-pc-conferir');
-  await aba('jogos');
+  await espera(500);
+  await foto('33-pc-gerador');
+  await tela('jogos');
   await foto('34-pc-jogos');
   await c.tema(true);
+  await tela('inicio');
   await loteria('megasena');
-  await aba('estatisticas');
+  await tela('estatisticas');
   await foto('35-pc-escuro-estatisticas-mega');
+  await tela('inicio');
+  await loteria('lotofacil');
 } finally {
   const erros = c.erros.filter((e) => !/favicon/.test(e));
   await c.fechar();

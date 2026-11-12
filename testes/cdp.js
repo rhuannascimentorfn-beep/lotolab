@@ -66,7 +66,7 @@ async function abrir(porta) {
       await new Promise((r) => setTimeout(r, 400));
       for (let i = 0; i < 80; i++) {
         const r = await cmd('Runtime.evaluate', { returnByValue: true, expression:
-          "document.readyState==='complete'&&!!(window.LL&&LL.app)&&document.querySelector('main section:not([hidden])').children.length>0" });
+          "document.readyState==='complete'&&!!(window.LL&&LL.app)&&document.querySelector('.tela:not([hidden])').children.length>0" });
         if (r.result && r.result.result && r.result.result.value) break;
         await new Promise((ok) => setTimeout(ok, 250));
       }

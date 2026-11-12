@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema claro; values-night troca para o escuro quando o celular está no modo escuro.
-         O WebView lê esse tema para responder ao prefers-color-scheme da página. -->
+    <!-- Barra de status na cor do cabeçalho (letra branca); a de baixo na cor do fundo.
+         values-night troca para o tema escuro; o WebView lê o tema para o prefers-color-scheme. -->
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:statusBarColor">@color/topo</item>
         <item name="android:navigationBarColor">@color/barra</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

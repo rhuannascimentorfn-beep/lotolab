@@ -88,8 +88,11 @@ console.log(resumo);
 /* ---------- 4. LotoLab.html (arquivo único) ---------- */
 passo('LotoLab.html');
 let html = readFileSync(join(WWW, 'index.html'), 'utf8');
-html = html.replace(/<link rel="stylesheet" href="css\/app\.css">/,
-  () => '<style>\n' + readFileSync(join(WWW, 'css/app.css'), 'utf8') + '\n</style>');
+// as fontes entram no próprio arquivo (base64), para a letra ser a mesma sem internet
+const css = readFileSync(join(WWW, 'css/app.css'), 'utf8').replace(/url\(\.\.\/fontes\/([\w.-]+\.woff2)\)/g,
+  (_, f) => `url(data:font/woff2;base64,${readFileSync(join(WWW, 'fontes', f)).toString('base64')})`);
+if (/url\(\.\.\//.test(css)) { console.error('sobrou url(../) no CSS: o arquivo único ficaria sem ela'); process.exit(1); }
+html = html.replace(/<link rel="stylesheet" href="css\/app\.css">/, () => '<style>\n' + css + '\n</style>');
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, arq) => {
   const js = readFileSync(join(WWW, arq), 'utf8');
   if (js.includes('</script')) { console.error(`${arq} contém "</script": quebraria o arquivo único`); process.exit(1); }

@@ -1,10 +1,10 @@
 /*
  * LotoLab — gráficos em SVG puro, sem biblioteca.
  *
- * Um só tipo: barras do observado (azul) com um traço do esperado pelo acaso
- * (tinta escura) em cada classe. Barras finas com ponta arredondada, 2 px de
- * folga, grade de fio. O valor de cada barra aparece ao tocar (linha de
- * informação embaixo do gráfico) e sempre na tabela ao lado.
+ * Um só tipo: barras do observado (na cor da loteria) com um traço do esperado
+ * pelo acaso (tinta escura) em cada classe. Ponta arredondada, grade tracejada
+ * e números em fonte mono, como os gráficos dos outros apps. O valor de cada
+ * barra aparece ao tocar (linha de informação embaixo) e sempre na tabela.
  */
 (function (LL) {
   'use strict';
@@ -40,7 +40,9 @@
     const bw = Math.max(3, Math.min(30, slot - 4));
     const fmtEixo = opcoes.formatoEixo || ((v) => LL.fmt.dec(v * 100, passo * 100 < 1 ? 1 : 0) + '%');
 
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${LL.fmt.esc(opcoes.titulo || 'gráfico')}">`;
+    // com uma barra escolhida, as outras ficam apagadas (como nos KPIs da Loja CarManager)
+    const esmaece = opcoes.selecionado != null ? ' class="esmaece"' : '';
+    let s = `<svg${esmaece} viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${LL.fmt.esc(opcoes.titulo || 'gráfico')}">`;
     for (let v = 0; v <= topo + 1e-9; v += passo) {
       const yy = Math.round(y(v)) + 0.5;
       s += `<line class="${v === 0 ? 'base' : 'grade'}" x1="${m.e}" x2="${W - m.d}" y1="${yy}" y2="${yy}"/>`;

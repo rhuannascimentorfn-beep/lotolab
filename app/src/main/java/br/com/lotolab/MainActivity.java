@@ -4,11 +4,17 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -38,6 +44,11 @@ import java.util.Map;
  *
  * As chamadas à API da CAIXA também passam por aqui e são feitas em código
  * nativo: não dependem de CORS nem do WebView aceitar a resposta.
+ *
+ * Como nos outros apps (Oficina, Loja CarManager), a página vai até a borda e o
+ * cabeçalho colorido passa por trás da barra de status: o Java mede as barras do
+ * sistema e manda para a página em --sa-top/--sa-bot. No Android antigo, que não
+ * desenha atrás da barra, a página pinta a barra na cor da loteria (Android.barras).
  */
 public class MainActivity extends Activity {
 
@@ -45,6 +56,9 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://" + HOST + "/";
     private static final String CAIXA = "servicebus2.caixa.gov.br";
     private WebView web;
+    private FrameLayout raiz;
+    private boolean paginaPronta = false;
+    private int recuoTopo = 0, recuoBase = 0;
 
     private static final Map<String, String> MIME = new HashMap<>();
     static {
@@ -54,6 +68,7 @@ public class MainActivity extends Activity {
         MIME.put("json", "application/json");
         MIME.put("svg", "image/svg+xml");
         MIME.put("png", "image/png");
+        MIME.put("woff2", "font/woff2");
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -87,6 +102,12 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                paginaPronta = true;
+                mandarRecuos();
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if (u.toString().startsWith(BASE)) return false;
@@ -96,20 +117,86 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Respeita as barras do sistema: o conteúdo não fica embaixo do relógio nem dos botões.
-        FrameLayout raiz = new FrameLayout(this);
+        web.addJavascriptInterface(new Ponte(), "Android");
+
+        raiz = new FrameLayout(this);
         raiz.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         raiz.setBackgroundColor(fundo);
-        raiz.setFitsSystemWindows(true);
+        // quanto as barras do sistema tomam da tela (Android 15+ desenha por trás delas)
+        raiz.setOnApplyWindowInsetsListener((v, ins) -> {
+            int topo, base;
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets b = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                topo = b.top;
+                base = b.bottom;
+            } else {
+                topo = ins.getSystemWindowInsetTop();
+                base = ins.getSystemWindowInsetBottom();
+            }
+            float d = getResources().getDisplayMetrics().density;
+            recuoTopo = Math.round(topo / d);
+            recuoBase = Math.round(base / d);
+            mandarRecuos();
+            return ins;
+        });
         setContentView(raiz);
+        raiz.requestApplyInsets();
 
         if (Build.VERSION.SDK_INT >= 33) {
-            // Android 13+: o "voltar" passa primeiro pela página (fecha o painel, volta para Resultado)
+            // Android 13+: o "voltar" passa primeiro pela página (fecha a folha, volta para o início)
             OnBackInvokedCallback cb = this::voltar;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
         }
         web.loadUrl(BASE + "index.html");
+    }
+
+    private void mandarRecuos() {
+        if (!paginaPronta || web == null) return;
+        web.evaluateJavascript("document.documentElement.style.setProperty('--sa-top','" + recuoTopo + "px');"
+                + "document.documentElement.style.setProperty('--sa-bot','" + recuoBase + "px');", null);
+    }
+
+    /** O que a página pode pedir ao Android. */
+    private class Ponte {
+        /** Cor e ícones das barras do sistema: topo na cor do cabeçalho, base na cor do fundo. */
+        @JavascriptInterface
+        public void barras(final String topo, final boolean topoClaro, final String base, final boolean baseClara) {
+            runOnUiThread(() -> pintarBarras(topo, topoClaro, base, baseClara));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void pintarBarras(String topo, boolean topoClaro, String base, boolean baseClara) {
+        int cTopo, cBase;
+        try {
+            cTopo = Color.parseColor(topo);
+            cBase = Color.parseColor(base);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT < 35) {
+            // do Android 15 em diante a barra é transparente e o cabeçalho da página aparece por trás
+            w.setStatusBarColor(cTopo);
+            w.setNavigationBarColor(cBase);
+        }
+        if (raiz != null) raiz.setBackgroundColor(cBase);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsAppearance(topoClaro ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+                c.setSystemBarsAppearance(baseClara ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        } else {
+            View d = w.getDecorView();
+            int f = d.getSystemUiVisibility();
+            f = topoClaro ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            f = baseClara ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            d.setSystemUiVisibility(f);
+        }
     }
 
     /** Busca na CAIXA em código nativo e devolve para a página com CORS liberado. */

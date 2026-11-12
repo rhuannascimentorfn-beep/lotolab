@@ -1,33 +1,47 @@
 /*
  * LotoLab — as telas.
  *
- * Cinco abas (Resultado, Estatísticas, Gerador, Conferir, Meus jogos) para a
- * loteria escolhida no topo. Cada aba é desenhada por uma função render*() a
- * partir do estado; os toques chegam por delegação (data-acao).
+ * Mesmo desenho dos outros apps (Oficina Maneger, Loja CarManager): o início tem
+ * o cabeçalho na cor da loteria, a faixa de números e os cartões de menu; cada
+ * cartão abre uma tela com barra de título e "voltar". Cada tela é desenhada por
+ * uma função render*() a partir do estado; os toques chegam por delegação
+ * (data-acao).
  */
 (function (LL) {
   'use strict';
   const F = LL.fmt, D = LL.dados, A = LL.analise, C = LL.conferencia, G = LL.gerador, J = LL.jogos;
   const $ = (s, r) => (r || document).querySelector(s);
-  const ABAS = ['resultado', 'estatisticas', 'gerador', 'conferir', 'jogos'];
+  const TELAS = ['inicio', 'resultado', 'estatisticas', 'gerador', 'conferir', 'jogos'];
   const PERIODOS = [[50, 'Últimos 50'], [100, '100'], [500, '500'], [0, 'Todos']];
 
-  const ICO = {
-    copiar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>',
-    salvar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg>',
-    excluir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
-    conferir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/></svg>',
-    seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
-    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-    alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg>',
-    vazio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg>'
+  /* ícones de traço, no jeito dos outros apps */
+  const TRACOS = {
+    voltar: '<path d="m15 18-6-6 6-6"/>',
+    seta: '<path d="m9 18 6-6-6-6"/>',
+    desce: '<path d="m6 9 6 6 6-6"/>',
+    resultado: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    estatisticas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    gerador: '<path d="M16 4h4v4"/><path d="M4 20 20 4"/><path d="M20 16v4h-4"/><path d="M15 15l5 5"/><path d="M4 4l5 5"/>',
+    conferir: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/>',
+    jogos: '<path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z"/>',
+    copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+    salvar: '<path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z"/><path d="M12 7.5v6M9 10.5h6"/>',
+    excluir: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    alerta: '<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',
+    atualizar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    backup: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/>',
+    lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
   };
+  const ico = (n, t) => `<svg width="${t || 20}" height="${t || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRACOS[n]}</svg>`;
+  const marca = (t) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true"><use href="#marca"/></svg>`;
 
   /* ---------------- estado ---------------- */
   const pref = D.guarda.ler('pref', {});
   const estado = {
     loteria: LL.LOTERIAS[pref.loteria] ? pref.loteria : 'lotofacil',
-    aba: ABAS.includes(pref.aba) ? pref.aba : 'resultado',
+    tela: 'inicio',
     periodo: PERIODOS.some((p) => p[0] === pref.periodo) ? pref.periodo : 0,
     metrica: null,
     ordem: { campo: 'dezena', dir: 1 },
@@ -35,6 +49,7 @@
     selClasse: null,
     selMes: null,
     tabelaEstrutura: false,
+    tabelaAberta: false,
     anteriores: 10,
     sinc: {},                 // por loteria: { rodando, feitos, total, erro }
     ger: {},
@@ -47,6 +62,7 @@
   const dz = (n) => String(n).padStart(2, '0');
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const tentouDetalhe = new Set();
+  const hojeIso = () => new Date().toISOString().slice(0, 10);
 
   /* "ESPAÇO DA SORTE" -> "Espaço da Sorte"; "SÃO PAULO, SP" -> "São Paulo, SP" */
   function nomeProprio(s) {
@@ -61,7 +77,7 @@
   const lugar = (g) => F.esc(nomeProprio(g.cidade)) + (g.uf && g.uf !== '--' && !/canal/i.test(g.cidade) ? '/' + F.esc(g.uf) : '') + (g.qtd > 1 ? ` (${g.qtd})` : '');
 
   function salvarPref() {
-    D.guarda.gravar('pref', { loteria: estado.loteria, aba: estado.aba, periodo: estado.periodo });
+    D.guarda.gravar('pref', { loteria: estado.loteria, periodo: estado.periodo });
   }
 
   /* ---------------- peças ---------------- */
@@ -90,86 +106,154 @@
     return `${j.nome}: ${dezenas.map(dz).join(' ')}${j.temMes && mes ? ' · Mês de Sorte: ' + LL.MESES[mes] : ''}`;
   }
 
-  function descrevePremios(c) {
+  function descrevePremios(j, c) {
     if (!c.premiado) return 'sem prêmio';
-    const partes = c.premios.map((p) => (p.qtd > 1 ? `${F.int(p.qtd)} × ` : '') + LL.nomeFaixa(lot(), p.k));
-    if (c.mesAcertou) partes.push((c.premioMes.qtd > 1 ? `${F.int(c.premioMes.qtd)} × ` : '') + 'Mês de Sorte');
+    const partes = c.premios.map((p) => (p.qtd > 1 ? `${F.int(p.qtd)} × ` : '') + LL.nomeFaixa(j, p.k));
+    if (c.mesAcertou) partes.push((c.premioMes && c.premioMes.qtd > 1 ? `${F.int(c.premioMes.qtd)} × ` : '') + 'Mês de Sorte');
     let s = partes.join(' + ');
     if (c.total) s += ` · ${c.totalExato ? '' : 'a partir de '}${F.moeda(c.total)}`;
     return s;
   }
 
-  /* ---------------- topo ---------------- */
-  function renderLoterias() {
-    $('#loterias').innerHTML = LL.ORDEM.map((id) => {
-      const j = LL.LOTERIAS[id];
-      return `<button type="button" class="chip-loteria cor-${id}" data-acao="loteria" data-id="${id}" aria-pressed="${id === estado.loteria}"><i></i>${j.nome}</button>`;
-    }).join('');
-    const ativo = $('#loterias [aria-pressed="true"]');
-    if (ativo && ativo.scrollIntoView) ativo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const aviso = (txt, tipo) => `<p class="aviso-linha${tipo ? ' ' + tipo : ''}">${ico('alerta', 16)}<span>${txt}</span></p>`;
+
+  function appbar(titulo, sub, direita) {
+    return `<header class="appbar">
+      <button class="back" type="button" data-acao="inicio" aria-label="Voltar ao início">${ico('voltar', 22)}</button>
+      <div class="appbar-t"><b>${titulo}</b><small>${sub}</small></div>
+      ${direita == null ? `<button class="lot-chip" type="button" data-acao="escolher-loteria" aria-label="Trocar de loteria (agora ${lot().nome})">${lot().nome}${ico('desce', 16)}</button>` : direita}
+    </header>`;
   }
 
-  function renderStatus() {
+  /* ---------------- situação da atualização ---------------- */
+  function conexaoInfo() {
     const j = lot();
     const s = estado.sinc[j.id] || {};
     const info = D.estadoSinc(j.id);
-    const btn = $('#btnAtualizar');
-    btn.classList.toggle('girando', !!s.rodando);
-    let txt;
+    const ultData = D.historico(j.id).slice(-1)[0].data;
     if (s.rodando) {
-      txt = s.total ? `Baixando concursos… ${s.feitos}/${s.total}` : 'Consultando a CAIXA…';
-    } else if (info && info.erro && !(info.em && info.tentativa && info.em > info.tentativa)) {
-      txt = 'Sem conexão · dados até ' + F.dataCurta(D.historico(j.id).slice(-1)[0].data);
-    } else if (info && info.em) {
-      txt = 'Atualizado ' + F.quando(info.em);
-    } else {
-      txt = 'Dados até ' + F.data(D.historico(j.id).slice(-1)[0].data);
+      return { cls: 'rodando', txt: s.total ? `<b>Baixando da CAIXA</b> · ${s.feitos} de ${s.total} concursos` : '<b>Consultando a CAIXA</b>…', troca: 'aguarde' };
     }
-    $('#statusTopo').textContent = txt;
+    if (info && info.erro && !(info.em && info.tentativa && info.em > info.tentativa)) {
+      return { cls: 'off', txt: `<b>Sem conexão</b> · dados até ${F.data(ultData)}`, troca: 'tentar' };
+    }
+    if (info && info.em) return { cls: 'ok', txt: `<b>Atualizado</b> · ${F.quando(info.em)}`, troca: 'atualizar' };
+    return { cls: '', txt: `<b>Dados até</b> ${F.data(ultData)} · toque para buscar os novos`, troca: 'atualizar' };
   }
-
-  function atualizarContador() {
-    const el = $('#contadorJogos');
-    el.hidden = !estado.novidades;
-    el.textContent = estado.novidades > 9 ? '9+' : String(estado.novidades);
+  const conexaoHtml = () => {
+    const c = conexaoInfo();
+    return `<button class="conexao ${c.cls}" type="button" data-acao="atualizar"><span class="pt"></span><span class="tx">${c.txt}</span><span class="troca">${c.troca}</span></button>`;
+  };
+  function atualizarConexao() {
+    const c = conexaoInfo();
+    for (const el of document.querySelectorAll('.conexao')) {
+      el.className = 'conexao ' + c.cls;
+      el.innerHTML = `<span class="pt"></span><span class="tx">${c.txt}</span><span class="troca">${c.troca}</span>`;
+    }
   }
 
   /* ---------------- navegação ---------------- */
-  function mostrarAba(aba, rolarTopo) {
-    estado.aba = aba;
-    for (const b of document.querySelectorAll('.aba')) b.setAttribute('aria-selected', String(b.dataset.aba === aba));
-    for (const id of ABAS) $('#s-' + id).hidden = id !== aba;
-    if (aba === 'jogos' && estado.novidades) {
+  function ir(tela, empilhar) {
+    if (!TELAS.includes(tela)) tela = 'inicio';
+    const antes = estado.tela;
+    estado.tela = tela;
+    for (const id of TELAS) $('#s-' + id).hidden = id !== tela;
+    if (tela === 'jogos' && estado.novidades) {
       estado.novidades = 0;
       D.guarda.gravar('novidades', 0);
-      atualizarContador();
     }
     renderAtual();
-    salvarPref();
-    if (rolarTopo) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+    // o "voltar" do navegador (e do Android) volta para o início
+    if (empilhar !== false && tela !== 'inicio') {
+      try {
+        if (antes === 'inicio') history.pushState({ tela }, '');
+        else history.replaceState({ tela }, '');
+      } catch (e) { /* sem histórico: o botão de voltar da barra resolve */ }
+    }
+  }
+
+  function voltarInicio() {
+    if (history.state && history.state.tela && history.state.tela !== 'inicio') { history.back(); return; }
+    ir('inicio', false);
   }
 
   function renderAtual() {
-    document.documentElement.dataset.loteria = estado.loteria;
-    renderStatus();
-    ({ resultado: renderResultado, estatisticas: renderEstatisticas, gerador: renderGerador,
-      conferir: renderConferir, jogos: renderJogos })[estado.aba]();
+    ({ inicio: renderInicio, resultado: renderResultado, estatisticas: renderEstatisticas, gerador: renderGerador,
+      conferir: renderConferir, jogos: renderJogos })[estado.tela]();
   }
 
   function trocarLoteria(id) {
-    if (!LL.LOTERIAS[id] || id === estado.loteria) return;
+    if (!LL.LOTERIAS[id]) return;
+    const mudou = id !== estado.loteria;
     estado.loteria = id;
-    estado.selDezena = null; estado.selClasse = null; estado.selMes = null;
-    estado.metrica = null; estado.anteriores = 10; estado.digitar = false;
-    renderLoterias();
+    if (mudou) {
+      estado.selDezena = null; estado.selClasse = null; estado.selMes = null;
+      estado.metrica = null; estado.anteriores = 10; estado.digitar = false;
+    }
+    LL.cores.aplicar(lot().cor);
     renderAtual();
     salvarPref();
     const info = D.estadoSinc(id);
     // passa na CAIXA se esta loteria não foi conferida há mais de 10 minutos
-    if (!info || !info.em || Date.now() - new Date(info.em).getTime() > 600000) sincronizar(id);
+    if (mudou && (!info || !info.em || Date.now() - new Date(info.em).getTime() > 600000)) sincronizar(id);
+  }
+
+  /* ================= INÍCIO ================= */
+  function menuBtn(tela, titulo, sub, primario, alerta) {
+    return `<button class="menu-btn${primario ? ' primary' : ''}" type="button" data-acao="ir" data-tela="${tela}">
+      <span class="ico">${ico(tela, 21)}</span>
+      <span class="tx"><b>${titulo}</b><small>${sub}</small></span>
+      ${alerta || ''}
+      <span class="arw">${ico('seta', 17)}</span>
+    </button>`;
+  }
+
+  function renderInicio() {
+    const j = lot();
+    const h = D.historico(j.id);
+    const ult = h[h.length - 1];
+    const det0 = D.ultimoDetalhe(j.id);
+    const det = det0 && det0.n === ult.n ? det0 : null;
+    const prox = det && det.proximo;
+
+    $('#loterias').innerHTML = LL.ORDEM.map((id) =>
+      `<button type="button" data-acao="loteria" data-id="${id}" aria-pressed="${id === estado.loteria}">${LL.LOTERIAS[id].nome}</button>`).join('');
+
+    $('#strip').innerHTML = `
+      <div><b>${F.int(ult.n)}</b><small>Último concurso</small></div>
+      <div><b>${prox && prox.estimativa ? F.moedaMini(prox.estimativa) : '—'}</b><small>Próximo prêmio</small></div>
+      <div><b>${prox && prox.data ? F.diaCurto(prox.data) : '—'}</b><small>Próximo sorteio</small></div>`;
+
+    const fr = A.frequencias(j, h, 0);
+    const mais = fr.linhas.slice().sort((a, b) => b.vezes - a.vezes || a.dezena - b.dezena)[0];
+    const meus = J.listar();
+    const alerta = estado.novidades
+      ? `<span class="alerta ok">${F.plural(estado.novidades, 'prêmio', 'prêmios')}</span>`
+      : '';
+    const estadoUlt = det ? (det.acumulado ? ' · acumulou' : ' · saiu a faixa principal') : '';
+    $('#menu').innerHTML = [
+      menuBtn('resultado', 'Resultado', `Concurso ${F.int(ult.n)} · ${F.diaCurto(ult.data)}${estadoUlt}`, true),
+      menuBtn('estatisticas', 'Estatísticas', `${F.int(h.length)} concursos · mais sorteada: ${dz(mais.dezena)}`),
+      menuBtn('gerador', 'Gerador de apostas', `Ao acaso, no formato que você escolher · ${F.moeda(j.preco)}`),
+      menuBtn('conferir', 'Conferir aposta', 'Custo, chances e retrospecto da aposta'),
+      menuBtn('jogos', 'Meus jogos', meus.length ? `${F.plural(meus.length, 'aposta guardada', 'apostas guardadas')} · conferidas sozinhas` : 'Guarde apostas e o app confere sozinho', alerta)
+    ].join('');
+
+    atualizarConexao();
+    $('#versaoApp').textContent = 'versão ' + (window.LOTOLAB_VERSAO || '—');
   }
 
   /* ================= RESULTADO ================= */
+  function tabelaRateio(j, det) {
+    return `<div class="tab-rola"><table class="tabela">
+      <thead><tr><th>Faixa</th><th class="d">Ganhadores</th><th class="d">Prêmio</th></tr></thead>
+      <tbody>${det.rateio.map((f) => `<tr><td>${nomeFaixaN(j, f.faixa)}</td>
+        <td class="d">${f.ganhadores ? F.int(f.ganhadores) : '—'}</td>
+        <td class="d">${f.ganhadores ? F.moeda(f.premio) : (f.faixa === 1 ? 'acumulou' : '—')}</td></tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
   function renderResultado() {
     const j = lot();
     const h = D.historico(j.id);
@@ -178,86 +262,86 @@
     const det = det0 && det0.n === ult.n ? det0 : null;
     if (!det && !tentouDetalhe.has(j.id + ult.n)) {
       tentouDetalhe.add(j.id + ult.n);
-      D.detalhe(j.id, ult.n).then(() => { if (estado.aba === 'resultado' && lot() === j) renderResultado(); }).catch(() => {});
+      D.detalhe(j.id, ult.n).then(() => { if (estado.tela === 'resultado' && lot() === j) renderResultado(); }).catch(() => {});
     }
 
-    const rateio = det ? det.rateio.map((f) => `<tr>
-        <td>${nomeFaixaN(j, f.faixa)}</td>
-        <td class="d">${f.ganhadores ? F.int(f.ganhadores) : '—'}</td>
-        <td class="d">${f.ganhadores ? F.moeda(f.premio) : (f.faixa === 1 ? 'acumulou' : '—')}</td></tr>`).join('') : '';
-    const locais = det && det.ganhadoresLocais.length
-      ? `<p class="ganhadores-locais"><b>Ganhadores da faixa principal:</b> ${det.ganhadoresLocais.map(lugar).join(', ')}</p>` : '';
-
-    const cartaoUltimo = `<article class="cartao" style="order:1">
-      <div class="concurso-cab">
-        <div><span class="sobre-titulo">Concurso ${F.int(ult.n)}</span><h2>${cap(F.dataLonga(ult.data))}</h2></div>
-        ${det ? (det.acumulado ? '<span class="selo warn">Acumulou</span>' : '<span class="selo ok">Saiu a faixa principal</span>') : ''}
-      </div>
+    const topo = `<div class="ficha-top">
+      <span class="eyebrow">Concurso ${F.int(ult.n)}</span>
+      <div class="nm">${cap(F.dataLonga(ult.data))}</div>
+      ${det || j.temMes ? `<div class="tg">${det ? (det.acumulado ? '<span class="badge new">Acumulou</span>' : '<span class="badge ok">Saiu a faixa principal</span>') : ''}
+        ${j.temMes ? `<span class="badge acc">Mês de Sorte: ${LL.MESES[ult.mes] || '—'}</span>` : ''}</div>` : ''}
       ${bolas(ult.d, { tam: 'g' })}
-      ${j.temMes ? `<div class="mes-sorte">Mês de Sorte <b>${LL.MESES[ult.mes] || '—'}</b></div>` : ''}
-      ${det ? `<div class="rolagem-x"><table class="tabela">
-        <thead><tr><th>Faixa</th><th class="d">Ganhadores</th><th class="d">Prêmio</th></tr></thead>
-        <tbody>${rateio}</tbody></table></div>
-        ${locais}
-        <p class="nota">Arrecadação ${F.moeda(det.arrecadado)}${det.local ? ' · Sorteio no ' + F.esc(nomeProprio(det.local)) + (det.cidade ? ', ' + F.esc(nomeProprio(det.cidade)) : '') : ''}</p>`
-        : '<p class="nota">Premiação deste concurso ainda não carregada. Toque em atualizar quando houver conexão.</p>'}
-    </article>`;
+    </div>`;
+
+    const local = det && det.local ? F.esc(nomeProprio(det.local)) + (det.cidade ? ', ' + F.esc(nomeProprio(det.cidade)) : '') : '—';
+    const premiacao = `<section class="sec">
+      <div class="sec-h"><h2>Premiação</h2>${det ? `<span class="count">${F.plural(det.rateio.length, 'faixa', 'faixas')}</span>` : ''}</div>
+      <div class="sec-b">${det ? `${tabelaRateio(j, det)}
+        <div class="dados">
+          <div><small>Arrecadação</small><b class="mono">${F.moeda(det.arrecadado)}</b></div>
+          <div><small>Sorteio</small><b>${local}</b></div>
+          ${det.ganhadoresLocais.length ? `<div class="largo"><small>Ganhadores da faixa principal</small><b>${det.ganhadoresLocais.map(lugar).join(', ')}</b></div>` : ''}
+        </div>` : '<p class="texto">A premiação deste concurso ainda não chegou. Toque em atualizar quando houver conexão.</p>'}</div>
+    </section>`;
 
     const prox = det && det.proximo;
-    const hoje = new Date().toISOString().slice(0, 10);
-    const cartaoProximo = prox && prox.data ? `<article class="cartao" style="order:2">
-      <span class="sobre-titulo">Próximo concurso · ${F.int(prox.n)}</span>
-      <div><div class="valor-grande">${prox.estimativa ? F.moedaCurta(prox.estimativa) : '—'}</div>
-      <p class="sub">Estimativa de prêmio · sorteio ${F.diaSemana(prox.data)}, ${F.data(prox.data)}</p></div>
-      ${prox.data < hoje ? `<p class="faixa-aviso">${ICO.alerta.replace('<svg', '<svg width="16" height="16"')}Este sorteio já passou. Toque em atualizar para buscar o resultado.</p>` : ''}
-      ${det.acumuladoProximo ? `<p class="nota">Valor já acumulado para a faixa principal: ${F.moeda(det.acumuladoProximo)}.</p>` : ''}
-    </article>` : '';
+    const proximo = prox && prox.data ? `<section class="sec">
+      <div class="hero"><small>Próximo concurso · ${F.int(prox.n)}</small>
+        <div class="v">${prox.estimativa ? F.moeda(prox.estimativa) : '—'}</div>
+        <span class="sub">Estimativa de prêmio · sorteio ${F.diaSemana(prox.data)}, ${F.data(prox.data)}</span>
+      </div>
+      <div class="sec-b" style="padding-top:10px">
+        ${prox.data < hojeIso() ? aviso('Este sorteio já passou. Toque em atualizar para buscar o resultado.') : ''}
+        ${det.acumuladoProximo ? `<p class="nota" style="margin:0">Já acumulado para a faixa principal: <b class="mono">${F.moeda(det.acumuladoProximo)}</b></p>` : ''}
+      </div>
+    </section>` : '';
 
     // seus jogos que valem para este concurso
     const meus = J.listar().filter((g) => g.jogo === j.id && J.inicio(g) <= ult.n);
-    let cartaoMeus = '';
+    let secMeus = '';
     if (meus.length) {
       const confs = meus.map((g) => ({ g, c: C.conferirConcurso(j, g.dezenas, g.mes, ult, det) }));
       const premiados = confs.filter((x) => x.c.premiado);
       const total = premiados.reduce((s, x) => s + x.c.total, 0);
-      cartaoMeus = `<article class="cartao" style="order:3">
-        <div class="cartao-topo"><div><span class="sobre-titulo">Seus jogos neste concurso</span>
-          <h2>${F.plural(meus.length, 'aposta conferida', 'apostas conferidas')}</h2></div>
-          ${premiados.length ? `<span class="selo ok">${ICO.ok}${F.plural(premiados.length, 'premiada', 'premiadas')}</span>` : '<span class="selo">sem prêmio</span>'}</div>
-        ${confs.slice(0, 4).map((x) => `<div>${bolas(x.g.dezenas, { tam: 'p', acertos: x.c.acertadas })}
-          <p class="sub" style="margin-top:4px">${x.c.h} acertos${x.c.mesAcertou ? ' + mês' : ''} · ${descrevePremios(x.c)}</p></div>`).join('')}
-        ${premiados.length && total ? `<p class="texto">Total em prêmios: <b>${F.moeda(total)}</b></p>` : ''}
-        <button type="button" class="btn texto" data-acao="ir-aba" data-aba="jogos">Ver Meus jogos ${ICO.seta}</button>
-      </article>`;
+      secMeus = `<section class="sec">
+        <div class="sec-h"><h2>Seus jogos neste concurso</h2>
+          ${premiados.length ? `<span class="badge ok">${ico('ok', 12)}${F.plural(premiados.length, 'premiada', 'premiadas')}</span>` : '<span class="badge mut">sem prêmio</span>'}</div>
+        <div class="sec-b">
+          ${confs.slice(0, 4).map((x) => `<div>${bolas(x.g.dezenas, { tam: 'p', acertos: x.c.acertadas })}
+            <p class="nota" style="margin-top:5px"><b>${x.c.h} acertos${x.c.mesAcertou ? ' + mês' : ''}</b> · ${descrevePremios(j, x.c)}</p></div>`).join('')}
+          ${premiados.length && total ? `<p class="texto">Total em prêmios: <b class="mono">${F.moeda(total)}</b></p>` : ''}
+          <div class="acoes-linha"><button type="button" class="btn gho sm" data-acao="ir" data-tela="jogos">Ver Meus jogos ${ico('seta', 15)}</button></div>
+        </div>
+      </section>`;
     }
 
     // concursos anteriores
     const anteriores = h.slice(Math.max(0, h.length - 1 - estado.anteriores), h.length - 1).reverse();
-    const cartaoAnteriores = `<article class="cartao" style="order:4">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Concursos anteriores</span><h2>Resultados</h2></div></div>
-      <div class="lista-concursos">${anteriores.map((c) => `
-        <button type="button" class="linha-concurso" data-acao="abrir-concurso" data-n="${c.n}" aria-label="Concurso ${c.n}">
-          <span class="quem"><b class="num">${F.int(c.n)}</b>${F.diaSemana(c.data)}, ${F.data(c.data)}${j.temMes ? ' · ' + (LL.MESES[c.mes] || '') : ''}</span>
-          <span class="dezenas-texto">${c.d.map(dz).join(' ')}</span>${ICO.seta}
-        </button>`).join('')}</div>
-      <div class="acoes">
-        ${h.length - 1 > estado.anteriores ? '<button type="button" class="btn pequeno" data-acao="mais-anteriores">Mostrar mais 10</button>' : ''}
-        <form class="acoes" data-form="ir-concurso" style="margin-left:auto">
-          <input class="entrada num" name="n" type="number" inputmode="numeric" min="1" max="${ult.n}" placeholder="Nº do concurso" style="width:150px;height:32px" aria-label="Número do concurso">
-          <button class="btn pequeno" type="submit">Abrir</button>
+    const secAnteriores = `<section class="sec">
+      <div class="grupo"><b>Concursos anteriores</b><small>toque para ver a premiação</small></div>
+      ${anteriores.map((c) => `<button type="button" class="linha" data-acao="abrir-concurso" data-n="${c.n}" aria-label="Concurso ${c.n}">
+        <span class="plate">${F.int(c.n)}</span>
+        <span class="nm">${cap(F.diaSemana(c.data))}, ${F.data(c.data)}${j.temMes ? ' · ' + (LL.MESES[c.mes] || '') : ''}</span>
+        <span class="arw">${ico('seta', 16)}</span>
+        <span class="d2 dezenas-mono">${c.d.map(dz).join(' ')}</span>
+      </button>`).join('')}
+      <div class="sec-b" style="padding-top:12px;border-top:1px solid var(--line)">
+        ${h.length - 1 > estado.anteriores ? '<div class="acoes-linha"><button type="button" class="btn gho sm" data-acao="mais-anteriores">Mostrar mais 10</button></div>' : ''}
+        <form class="busca" data-form="ir-concurso">
+          <span class="lupa">${ico('lupa', 16)}</span>
+          <input class="entrada mono" name="n" type="number" inputmode="numeric" min="1" max="${ult.n}" placeholder="Abrir o concurso nº" aria-label="Número do concurso">
+          <button class="btn gho" type="submit">Abrir</button>
         </form>
       </div>
-    </article>`;
+    </section>`;
 
-    const cartaoRegras = `<details class="cartao" style="order:5">
-      <summary style="cursor:pointer;font-weight:650">Preços e chances da ${j.nome}</summary>
-      ${tabelaRegras(j)}
+    const secRegras = `<details class="sec">
+      <summary class="sec-h"><h2>Preços e chances</h2><span class="seta-sum">${ico('seta', 16)}</span></summary>
+      <div class="sec-b">${tabelaRegras(j)}</div>
     </details>`;
 
-    $('#s-resultado').innerHTML = `<div class="duas">
-      <div class="coluna">${cartaoUltimo}${cartaoAnteriores}</div>
-      <div class="coluna">${cartaoProximo}${cartaoMeus}${cartaoRegras}${rodape()}</div>
-    </div>`;
+    $('#s-resultado').innerHTML = appbar('Resultado', `concurso ${F.int(ult.n)} · ${F.data(ult.data)}`) + conexaoHtml() +
+      `<div class="corpo">${topo}${premiacao}${proximo}${secMeus}${secAnteriores}${secRegras}${legal()}</div>`;
   }
 
   function tabelaRegras(j) {
@@ -268,35 +352,37 @@
     }
     const fixos = j.faixas.filter((k) => j.fixos[k] != null).map((k) => `${LL.nomeFaixa(j, k)}: ${F.moeda(j.fixos[k])}`);
     return `<p class="texto">${j.descricao}</p>
-      <div class="rolagem-x"><table class="tabela">
+      <div class="tab-rola"><table class="tabela">
         <thead><tr><th>Dezenas</th><th class="d">Apostas</th><th class="d">Preço</th><th class="d">${F.esc(LL.nomeFaixa(j, j.faixas[0]))}</th></tr></thead>
         <tbody>${linhas.join('')}</tbody></table></div>
-      <p class="nota">Prêmios fixos: ${fixos.length ? fixos.join(' · ') : 'nenhum'}${j.temMes ? ` · Mês de Sorte: ${F.moeda(j.premioMes)}` : ''}. As demais faixas dividem o valor arrecadado entre os ganhadores. Preços da CAIXA conferidos em 12/11/2026.</p>`;
+      <p class="nota" style="margin:0">Prêmios fixos: ${fixos.length ? fixos.join(' · ') : 'nenhum'}${j.temMes ? ` · Mês de Sorte: ${F.moeda(j.premioMes)}` : ''}. As demais faixas dividem o valor arrecadado entre os ganhadores. Preços da CAIXA conferidos em 12/11/2026.</p>`;
   }
 
-  function rodape() {
-    return `<p class="rodape" style="order:9">Fonte dos resultados: Loterias CAIXA. App independente, sem vínculo com a CAIXA.<br>
-      Loteria é jogo de azar: nenhum método aumenta a chance de acerto. Proibido para menores de 18 anos.</p>`;
+  function legal() {
+    return `<div class="legal"><p>Fonte dos resultados: Loterias CAIXA. App independente, sem vínculo com a CAIXA.</p>
+      <p>Loteria é jogo de azar: nenhum método aumenta a chance de acerto. Proibido para menores de 18 anos.</p></div>`;
   }
 
-  /* ---------- detalhe de um concurso (painel) ---------- */
+  /* ---------- detalhe de um concurso (folha de baixo) ---------- */
   function conteudoConcurso(j, c, det, carregando) {
     const meus = J.listar().filter((g) => g.jogo === j.id && J.inicio(g) <= c.n);
-    return `<p class="sub">${cap(F.dataLonga(c.data))}</p>
+    return `<div class="sec-b">
+      <div><span class="eyebrow">${cap(F.dataLonga(c.data))}</span></div>
       ${bolas(c.d, { tam: 'g' })}
-      ${j.temMes ? `<div class="mes-sorte">Mês de Sorte <b>${LL.MESES[c.mes] || '—'}</b></div>` : ''}
-      ${det && det.ordem.length ? `<p class="nota">Ordem do sorteio: ${det.ordem.map(dz).join(' · ')}</p>` : ''}
-      ${det ? `<div class="rolagem-x"><table class="tabela">
-          <thead><tr><th>Faixa</th><th class="d">Ganhadores</th><th class="d">Prêmio</th></tr></thead>
-          <tbody>${det.rateio.map((f) => `<tr><td>${nomeFaixaN(j, f.faixa)}</td><td class="d">${f.ganhadores ? F.int(f.ganhadores) : '—'}</td>
-            <td class="d">${f.ganhadores ? F.moeda(f.premio) : '—'}</td></tr>`).join('')}</tbody></table></div>
-          ${det.ganhadoresLocais.length ? `<p class="ganhadores-locais"><b>Ganhadores da faixa principal:</b> ${det.ganhadoresLocais.map(lugar).join(', ')}</p>` : ''}
-          <p class="nota">Arrecadação ${F.moeda(det.arrecadado)} · ${det.acumulado ? 'acumulou' : 'saiu a faixa principal'}</p>`
-        : `<p class="nota">${carregando ? 'Buscando a premiação na CAIXA…' : 'Sem conexão: a premiação deste concurso não pôde ser carregada.'}</p>`}
-      ${meus.length ? `<hr class="separa"><span class="sobre-titulo">Seus jogos</span>${meus.map((g) => {
+      ${j.temMes ? `<div><span class="badge acc">Mês de Sorte: ${LL.MESES[c.mes] || '—'}</span></div>` : ''}
+      ${det && det.ordem.length ? `<p class="nota" style="margin:0">Ordem do sorteio: <span class="dezenas-mono">${det.ordem.map(dz).join(' · ')}</span></p>` : ''}
+      ${det ? `${tabelaRateio(j, det)}
+        <div class="dados">
+          <div><small>Arrecadação</small><b class="mono">${F.moeda(det.arrecadado)}</b></div>
+          <div><small>Faixa principal</small><b>${det.acumulado ? 'acumulou' : 'saiu'}</b></div>
+          ${det.ganhadoresLocais.length ? `<div class="largo"><small>Ganhadores da faixa principal</small><b>${det.ganhadoresLocais.map(lugar).join(', ')}</b></div>` : ''}
+        </div>`
+        : `<p class="texto">${carregando ? 'Buscando a premiação na CAIXA…' : 'Sem conexão: a premiação deste concurso não pôde ser carregada.'}</p>`}
+      ${meus.length ? `<div class="grupo" style="padding:8px 0 0"><b>Seus jogos</b></div>${meus.map((g) => {
         const r = C.conferirConcurso(j, g.dezenas, g.mes, c, det);
-        return `<div>${bolas(g.dezenas, { tam: 'p', acertos: r.acertadas })}<p class="sub" style="margin-top:4px">${r.h} acertos · ${descrevePremios(r)}</p></div>`;
-      }).join('')}` : ''}`;
+        return `<div>${bolas(g.dezenas, { tam: 'p', acertos: r.acertadas })}<p class="nota" style="margin-top:5px"><b>${r.h} acertos</b> · ${descrevePremios(j, r)}</p></div>`;
+      }).join('')}` : ''}
+    </div>`;
   }
 
   function abrirConcurso(n) {
@@ -305,15 +391,15 @@
     const c = h[n - h[0].n];
     if (!c || c.n !== n) { toast(`O concurso ${F.int(n)} não existe na ${j.nome}.`); return; }
     const det = D.detalheGuardado(j.id, n);
-    abrirFolha(`${j.nome} · concurso ${F.int(n)}`, conteudoConcurso(j, c, det, !det));
+    const chave = 'concurso-' + j.id + '-' + n;
+    abrirFolha(`${j.nome} · concurso ${F.int(n)}`, conteudoConcurso(j, c, det, !det), chave);
     if (!det) {
       D.detalhe(j.id, n).then((d) => {
-        if (folhaAberta === 'concurso-' + j.id + '-' + n) $('#folhaCorpo').innerHTML = conteudoConcurso(j, c, d, false);
+        if (folhaAberta === chave) $('#folhaCorpo').innerHTML = conteudoConcurso(j, c, d, false);
       }).catch(() => {
-        if (folhaAberta === 'concurso-' + j.id + '-' + n) $('#folhaCorpo').innerHTML = conteudoConcurso(j, c, null, false);
+        if (folhaAberta === chave) $('#folhaCorpo').innerHTML = conteudoConcurso(j, c, null, false);
       });
     }
-    folhaAberta = 'concurso-' + j.id + '-' + n;
   }
 
   /* ================= ESTATÍSTICAS ================= */
@@ -331,14 +417,18 @@
     const foraDe2 = Math.max(1, Math.round(j.total * 0.0455));
     if (!estado.metrica || !j.metricas.includes(estado.metrica)) estado.metrica = 'soma';
 
-    const segPeriodo = `<div class="seg" role="group" aria-label="Período">${PERIODOS.map(([v, r]) =>
+    const chipsPeriodo = `<div class="chips" role="group" aria-label="Período">${PERIODOS.map(([v, r]) =>
       `<button type="button" data-acao="periodo" data-valor="${v}" aria-pressed="${estado.periodo === v}">${r}</button>`).join('')}</div>`;
 
-    const ladrilhos = `<div class="ladrilhos">
-      <div class="ladrilho"><span>Concursos</span><strong>${F.int(fr.T)}</strong><small>${F.data(ini.data)} a ${F.data(h[h.length - 1].data)}</small></div>
-      <div class="ladrilho"><span>Mais sorteada</span><strong>${dz(mais.dezena)}</strong><small>${F.int(mais.vezes)} vezes · ${F.pct(mais.pct)}</small></div>
-      <div class="ladrilho"><span>Menos sorteada</span><strong>${dz(menos.dezena)}</strong><small>${F.int(menos.vezes)} vezes · ${F.pct(menos.pct)}</small></div>
-      <div class="ladrilho"><span>Uniformidade</span><strong>${pTexto}</strong><small>${leitura}</small></div>
+    const hero = `<div class="hero">
+      <small>Uniformidade das dezenas</small>
+      <div class="v">${pTexto}</div>
+      <span class="delta ${p >= 0.05 ? 'ok' : 'sinal'}">${leitura}</span>
+    </div>
+    <div class="tiles">
+      <div><b>${F.int(fr.T)}</b><small>Concursos</small><i>${estado.periodo ? 'os mais recentes' : 'todo o histórico'}</i></div>
+      <div><b>${dz(mais.dezena)}</b><small>Mais sorteada</small><i>${F.int(mais.vezes)} · ${F.pct(mais.pct)}</i></div>
+      <div><b>${dz(menos.dezena)}</b><small>Menos sorteada</small><i>${F.int(menos.vezes)} · ${F.pct(menos.pct)}</i></div>
     </div>`;
 
     // mapa de frequência no formato do volante
@@ -348,35 +438,35 @@
     const atSel = sel ? at.linhas.find((l) => l.dezena === sel.dezena) : null;
     const infoSel = sel
       ? `<b>Dezena ${dz(sel.dezena)}:</b> ${F.int(sel.vezes)} vezes em ${F.int(fr.T)} concursos (${F.pct(sel.pct)}), esperado ${F.int(fr.esperado)} · desvio ${sel.z >= 0 ? '+' : '−'}${F.dec(Math.abs(sel.z), 1)}σ · atraso atual ${F.int(atSel.atual)}, recorde ${F.int(atSel.maior)}`
-      : `Toque numa dezena para ver os números. Esperado por dezena: ${F.int(fr.esperado)} vezes (${F.pct(fr.pEsperado)}).`;
-    const cartaoMapa = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Frequência no período</span><h2>Quanto cada dezena saiu</h2></div></div>
+      : `Toque numa dezena para ver os números. Esperado por dezena: <b>${F.int(fr.esperado)} vezes</b> (${F.pct(fr.pEsperado)}).`;
+    const blocoMapa = `<div class="bloco">
+      <h3>Frequência no período</h3>
+      <p class="sub">Quanto cada dezena saiu, comparado com o esperado</p>
       <div class="calor${denso ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((n) => {
         const l = porDezena.get(n);
         return `<button type="button" class="${LL.graficos.classeDesvio(l.z)}" data-acao="sel-dezena" data-n="${n}" aria-pressed="${estado.selDezena === n}" title="${dz(n)}: ${l.vezes} vezes"><b>${dz(n)}</b><small>${F.int(l.vezes)}</small></button>`;
       }).join('')}</div>
       <div class="escala" aria-label="Legenda">
-        <span><i class="cl-n2"></i>≤ −2σ</span><span><i class="cl-n1"></i>−1 a −2σ</span><span><i class="cl-0"></i>dentro de ±1σ</span><span><i class="cl-p1"></i>+1 a +2σ</span><span><i class="cl-p2"></i>≥ +2σ</span>
+        <span><i class="cl-n2"></i>≤ −2σ</span><span><i class="cl-n1"></i>−1 a −2σ</span><span><i></i>±1σ</span><span><i class="cl-p1"></i>+1 a +2σ</span><span><i class="cl-p2"></i>≥ +2σ</span>
       </div>
       <p class="info-sel">${infoSel}</p>
-      ${p < 0.05 ? `<p class="aviso-forte">Neste período as diferenças entre dezenas passam do que o acaso costuma produzir (${pTexto}). O efeito é pequeno: a mais sorteada saiu em ${F.pct(mais.pct)} dos concursos e a menos sorteada em ${F.pct(menos.pct)}, contra ${F.pct(fr.pEsperado)} esperados. Um desvio do passado não garante que se repita no próximo sorteio.</p>` : ''}
+      ${p < 0.05 ? aviso(`Neste período as diferenças entre dezenas passam do que o acaso costuma produzir (${pTexto}). O efeito é pequeno: a mais sorteada saiu em ${F.pct(mais.pct)} dos concursos e a menos sorteada em ${F.pct(menos.pct)}, contra ${F.pct(fr.pEsperado)} esperados. Um desvio do passado não garante que se repita no próximo sorteio.`) : ''}
       <p class="nota">σ é o desvio-padrão: mede a distância do esperado. Entre ${j.total} dezenas é normal que ${foraDe2} ${foraDe2 === 1 ? 'passe' : 'passem'} de 2σ só por acaso; o teste de uniformidade (p) olha todas juntas — p acima de 0,05 quer dizer que as diferenças cabem no acaso.</p>
-    </article>`;
+    </div>`;
 
     // atrasos
     const atrasadas = at.linhas.slice().sort((a, b) => b.atual - a.atual || a.dezena - b.dezena).slice(0, 8);
     const seguidas = at.linhas.filter((l) => l.seguidas >= 2).sort((a, b) => b.seguidas - a.seguidas || a.dezena - b.dezena).slice(0, 8);
     const pDez = j.sorteadas / j.total;
-    const cartaoAtraso = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Todo o histórico</span><h2>Atrasos</h2></div></div>
-      <div class="rolagem-x"><table class="tabela">
-        <thead><tr><th>Dezena</th><th class="d">Sem sair há</th><th class="d">Recorde dela</th><th class="d">Último</th></tr></thead>
-        <tbody>${atrasadas.map((l) => `<tr><td><span class="bola" style="width:28px;height:28px;font-size:12px">${dz(l.dezena)}</span></td>
-          <td class="d">${F.plural(l.atual, 'concurso', 'concursos')}</td><td class="d">${F.int(l.maior)}</td><td class="d">${l.ultimo ? F.int(l.ultimo) : '—'}</td></tr>`).join('')}</tbody>
-      </table></div>
-      ${seguidas.length ? `<p class="texto"><b>Saindo seguidas:</b> ${seguidas.map((l) => `${dz(l.dezena)} (${l.seguidas})`).join(', ')}</p>` : ''}
+    const blocoAtraso = `<div class="bloco">
+      <h3>Atrasos</h3>
+      <p class="sub">As dezenas há mais tempo sem sair; a barra compara com o recorde de cada uma</p>
+      <div class="rank">${atrasadas.map((l) => `<div>
+        <div class="rk-l"><span class="dz">${dz(l.dezena)}</span><span>${l.atual === 1 ? '1 concurso sem sair' : F.int(l.atual) + ' concursos sem sair'}</span><small>recorde ${F.int(l.maior)}</small></div>
+        <div class="rk-t" title="atraso atual contra o recorde da dezena"><i style="width:${Math.min(100, l.atual / Math.max(1, l.maior) * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>
+      ${seguidas.length ? `<p class="info-sel"><b>Saindo seguidas:</b> ${seguidas.map((l) => `${dz(l.dezena)} (${l.seguidas})`).join(', ')}</p>` : ''}
       <p class="nota">Cada dezena tem ${F.pct(pDez, pDez < 0.1 ? 1 : 0)} de chance em qualquer concurso, tenha saído ou não no anterior: o sorteio não tem memória. Atraso descreve o passado; não deixa a dezena mais perto de sair.</p>
-    </article>`;
+    </div>`;
 
     // estrutura
     const est = A.estrutura(j, h, estado.periodo, estado.metrica);
@@ -384,37 +474,37 @@
     const itens = est.classes.lista.map((c) => ({ rotulo: c.rotulo, valor: c.pct, esperado: c.esperado,
       titulo: `${c.rotulo}: ${F.pct(c.pct)} (esperado ${F.pct(c.esperado)})` }));
     const selC = estado.selClasse != null ? est.classes.lista[estado.selClasse] : null;
-    const cartaoEstrutura = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Estrutura dos sorteios</span><h2>${met.nome}</h2></div></div>
-      <div class="seg quebra" role="group" aria-label="Medida">${j.metricas.map((m) =>
-        `<button type="button" data-acao="metrica" data-valor="${m}" aria-pressed="${m === estado.metrica}">${A.METRICAS[m].nome}</button>`).join('')}</div>
+    const blocoEstrutura = `<div class="bloco">
+      <h3>Formato dos sorteios</h3>
       <p class="sub">${met.explica}</p>
-      <div class="legenda"><span><i></i>Sorteios no período</span><span><i class="esp"></i>Esperado pelo acaso</span></div>
+      <div class="chips solto" role="group" aria-label="Medida">${j.metricas.map((m) =>
+        `<button type="button" data-acao="metrica" data-valor="${m}" aria-pressed="${m === estado.metrica}">${A.METRICAS[m].nome}</button>`).join('')}</div>
+      <div class="legenda" style="margin-top:14px"><span><i></i>Sorteios no período</span><span><i class="esp"></i>Esperado pelo acaso</span></div>
       <div class="grafico" id="graficoEstrutura" data-itens='${JSON.stringify(itens).replace(/'/g, '&#39;')}'></div>
       <p class="info-sel">${selC ? `<b>${F.esc(selC.rotulo)}:</b> ${F.int(selC.vezes)} sorteios (${F.pct(selC.pct)}), esperado ${F.pct(selC.esperado)}`
         : `Média no período: <b>${F.dec(est.media, 2)}</b> · esperada pelo acaso: <b>${F.dec(est.teorica.media, 2)}</b>`}</p>
-      <button type="button" class="btn texto" data-acao="tabela-estrutura">${estado.tabelaEstrutura ? 'Esconder tabela' : 'Ver tabela'}</button>
-      ${estado.tabelaEstrutura ? `<div class="rolagem-x"><table class="tabela">
+      <div class="acoes-linha"><button type="button" class="btn gho sm" data-acao="tabela-estrutura">${estado.tabelaEstrutura ? 'Esconder tabela' : 'Ver tabela'}</button></div>
+      ${estado.tabelaEstrutura ? `<div class="tab-rola" style="margin-top:10px"><table class="tabela">
         <thead><tr><th>${met.nome}</th><th class="d">Sorteios</th><th class="d">%</th><th class="d">Esperado</th></tr></thead>
         <tbody>${est.classes.lista.map((c) => `<tr><td>${F.esc(c.rotulo)}</td><td class="d">${F.int(c.vezes)}</td><td class="d">${F.pct(c.pct)}</td><td class="d">${F.pct(c.esperado)}</td></tr>`).join('')}</tbody>
       </table></div>` : ''}
-    </article>`;
+    </div>`;
 
     // mês da sorte
-    let cartaoMes = '';
+    let blocoMes = '';
     if (j.temMes) {
       const ms = A.meses(h, estado.periodo);
       const itensMes = ms.linhas.map((l) => ({ rotulo: LL.MESES[l.mes].slice(0, 3), valor: l.pct, esperado: 1 / 12,
         titulo: `${LL.MESES[l.mes]}: ${F.pct(l.pct)}` }));
       const sm = estado.selMes != null ? ms.linhas[estado.selMes] : null;
-      cartaoMes = `<article class="cartao">
-        <div class="cartao-topo"><div><span class="sobre-titulo">Dia de Sorte</span><h2>Mês de Sorte</h2></div>
-          <span class="selo">p = ${F.dec(ms.teste.p, 2)}</span></div>
+      blocoMes = `<div class="bloco">
+        <h3>Mês de Sorte</h3>
+        <p class="sub">Quantas vezes cada mês saiu · teste de uniformidade p = ${F.dec(ms.teste.p, 2)}</p>
         <div class="legenda"><span><i></i>Sorteios no período</span><span><i class="esp"></i>Esperado (1 em 12)</span></div>
         <div class="grafico" id="graficoMes" data-itens='${JSON.stringify(itensMes)}'></div>
         <p class="info-sel">${sm ? `<b>${LL.MESES[sm.mes]}:</b> ${F.int(sm.vezes)} sorteios (${F.pct(sm.pct)}), esperado ${F.pct(1 / 12)}`
           : `${F.int(ms.T)} sorteios no período · ${ms.teste.p >= 0.05 ? 'distribuição compatível com o acaso' : 'distribuição pouco comum para o acaso'}`}</p>
-      </article>`;
+      </div>`;
     }
 
     // tabela completa
@@ -425,30 +515,26 @@
     const { campo, dir } = estado.ordem;
     linhasTab.sort((a, b) => (a[campo] - b[campo]) * dir || a.dezena - b.dezena);
     const th = (c, r) => `<th class="${c === 'dezena' ? '' : 'd'}"><button type="button" data-acao="ordenar" data-campo="${c}" ${campo === c ? `aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}>${r}</button></th>`;
-    const cartaoTabela = `<details class="cartao" ${estado.tabelaAberta ? 'open' : ''} data-acao-toggle="tabela-dezenas">
-      <summary style="cursor:pointer;font-weight:650">Tabela por dezena</summary>
-      <div class="rolagem-x"><table class="tabela">
-        <thead><tr>${th('dezena', 'Dezena')}${th('vezes', 'Vezes')}${th('pct', '%')}${th('z', 'Desvio')}${th('atual', 'Atraso')}${th('maior', 'Recorde')}${th('seguidas', 'Seguidas')}</tr></thead>
-        <tbody>${linhasTab.map((l) => `<tr${l.dezena === estado.selDezena ? ' class="destaque"' : ''}><td class="num"><b>${dz(l.dezena)}</b></td><td class="d">${F.int(l.vezes)}</td><td class="d">${F.pct(l.pct)}</td>
-          <td class="d ${l.z >= 2 ? 'pos' : l.z <= -2 ? 'neg' : ''}">${l.z >= 0 ? '+' : '−'}${F.dec(Math.abs(l.z), 1)}σ</td><td class="d">${F.int(l.atual)}</td><td class="d">${F.int(l.maior)}</td><td class="d">${l.seguidas || '—'}</td></tr>`).join('')}</tbody>
-      </table></div>
-      <p class="nota">Vezes, % e desvio no período escolhido; atraso, recorde e seguidas em todo o histórico.</p>
+    const secTabela = `<details class="sec" style="margin-top:18px;border-top:1px solid var(--line)" ${estado.tabelaAberta ? 'open' : ''} data-acao-toggle="tabela-dezenas">
+      <summary class="sec-h"><h2>Tabela por dezena</h2><span class="seta-sum">${ico('seta', 16)}</span></summary>
+      <div class="sec-b">
+        <div class="tab-rola"><table class="tabela">
+          <thead><tr>${th('dezena', 'Dezena')}${th('vezes', 'Vezes')}${th('pct', '%')}${th('z', 'Desvio')}${th('atual', 'Atraso')}${th('maior', 'Recorde')}${th('seguidas', 'Seguidas')}</tr></thead>
+          <tbody>${linhasTab.map((l) => `<tr${l.dezena === estado.selDezena ? ' class="destaque"' : ''}><td class="num"><b>${dz(l.dezena)}</b></td><td class="d">${F.int(l.vezes)}</td><td class="d">${F.pct(l.pct)}</td>
+            <td class="d ${l.z >= 2 ? 'pos' : l.z <= -2 ? 'neg' : ''}">${l.z >= 0 ? '+' : '−'}${F.dec(Math.abs(l.z), 1)}σ</td><td class="d">${F.int(l.atual)}</td><td class="d">${F.int(l.maior)}</td><td class="d">${l.seguidas || '—'}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <p class="nota" style="margin:0">Vezes, % e desvio no período escolhido; atraso, recorde e seguidas em todo o histórico.</p>
+      </div>
     </details>`;
 
-    $('#s-estatisticas').innerHTML = `
-      <div class="cabeca-tela"><div><h1>Estatísticas</h1><p>O que saiu, comparado com o que o acaso produziria</p></div>${segPeriodo}</div>
-      ${ladrilhos}
-      <div class="duas">
-        <div class="coluna">${cartaoMapa}${cartaoMes}</div>
-        <div class="coluna">${cartaoEstrutura}${cartaoAtraso}</div>
-      </div>
-      ${cartaoTabela}`;
+    $('#s-estatisticas').innerHTML = appbar('Estatísticas', `${F.int(fr.T)} concursos · ${F.data(ini.data)} a ${F.data(h[h.length - 1].data)}`) +
+      `<div class="corpo">${chipsPeriodo}${hero}${blocoMapa}${blocoMes}${blocoEstrutura}${blocoAtraso}${secTabela}</div>`;
     desenharGraficos();
   }
 
   function desenharGraficos() {
     const ge = $('#graficoEstrutura');
-    if (ge) LL.graficos.barras(ge, JSON.parse(ge.dataset.itens), { selecionado: estado.selClasse, titulo: 'Estrutura dos sorteios' });
+    if (ge) LL.graficos.barras(ge, JSON.parse(ge.dataset.itens), { selecionado: estado.selClasse, titulo: 'Formato dos sorteios' });
     const gm = $('#graficoMes');
     if (gm) LL.graficos.barras(gm, JSON.parse(gm.dataset.itens), { selecionado: estado.selMes, titulo: 'Mês de Sorte', altura: 150 });
   }
@@ -458,7 +544,7 @@
     if (!estado.ger[j.id]) {
       const n = j.aposta[0];
       estado.ger[j.id] = { n, quantidade: j.id === 'lotomania' ? 3 : 5, mes: 0, fixas: [], excluidas: [],
-        filtros: G.filtrosPadrao(j, n), resultado: null };
+        filtros: G.filtrosPadrao(j, n), resultado: null, volanteAberto: false };
     }
     return estado.ger[j.id];
   }
@@ -471,26 +557,16 @@
     const custo1 = C.custo(j, g.n);
     const fixo = j.aposta[0] === j.aposta[1];
 
-    const cartaoAposta = `<article class="cartao">
-      <span class="sobre-titulo">Aposta</span>
-      <div>
-        <div class="linha-config"><div><b>Dezenas por aposta</b><small>${F.moeda(custo1)} cada${C.apostasSimples(j, g.n) > 1 ? ` (${F.int(C.apostasSimples(j, g.n))} apostas simples)` : ''}</small></div>
-          ${fixo ? `<b class="num">${g.n}</b>` : passo('ger-n', g.n, j.aposta[0], j.aposta[1])}</div>
-        <div class="linha-config"><div><b>Quantas apostas</b><small>Total ${F.moeda(custo1 * g.quantidade)}</small></div>${passo('ger-qtd', g.quantidade, 1, 20)}</div>
-        ${j.temMes ? `<div class="linha-config"><div><b>Mês de Sorte</b><small>${g.mes ? 'O mesmo em todas' : 'Um ao acaso para cada aposta'}</small></div>
-          <select class="escolha" data-campo="ger-mes" style="width:150px"><option value="0">Ao acaso</option>${LL.MESES.slice(1).map((m, i) => `<option value="${i + 1}" ${g.mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></div>` : ''}
+    const secAposta = `<section class="sec">
+      <div class="sec-h"><h2>Aposta</h2></div>
+      <div class="sec-b">
+        <div class="linha-config"><div class="tx"><b>Dezenas por aposta</b><small>${F.moeda(custo1)} cada${C.apostasSimples(j, g.n) > 1 ? ` · ${F.int(C.apostasSimples(j, g.n))} apostas simples` : ''}</small></div>
+          ${fixo ? `<b class="mono" style="font-size:16px">${g.n}</b>` : passo('ger-n', g.n, j.aposta[0], j.aposta[1])}</div>
+        <div class="linha-config"><div class="tx"><b>Quantas apostas</b><small>de 1 a 20 por vez</small></div>${passo('ger-qtd', g.quantidade, 1, 20)}</div>
+        ${j.temMes ? `<div class="linha-config"><div class="tx"><b>Mês de Sorte</b><small>${g.mes ? 'O mesmo em todas' : 'Um ao acaso para cada aposta'}</small></div>
+          <select class="entrada" data-campo="ger-mes" style="width:150px"><option value="0">Ao acaso</option>${LL.MESES.slice(1).map((m, i) => `<option value="${i + 1}" ${g.mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></div>` : ''}
       </div>
-    </article>`;
-
-    const fx = new Set(g.fixas), ex = new Set(g.excluidas);
-    const cartaoVolante = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Opcional</span><h2>Fixar ou excluir dezenas</h2></div>
-        ${g.fixas.length || g.excluidas.length ? '<button type="button" class="btn texto pequeno" data-acao="ger-limpar">Limpar</button>' : ''}</div>
-      <div class="legenda-volante"><span><i class="fixa"></i>1 toque: fixa</span><span><i class="excluida"></i>2 toques: fora</span><span><i></i>3 toques: livre</span></div>
-      <div class="volante${j.total > 60 ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((n) =>
-        `<button type="button" class="cel${fx.has(n) ? ' fixa' : ex.has(n) ? ' excluida' : ''}" data-acao="ger-dezena" data-n="${n}" aria-label="Dezena ${dz(n)}${fx.has(n) ? ', fixa' : ex.has(n) ? ', excluída' : ''}">${dz(n)}</button>`).join('')}</div>
-      <p class="contagem-sel"><b>${g.fixas.length}</b> fixas · <b>${g.excluidas.length}</b> fora · ${j.total - g.fixas.length - g.excluidas.length} livres</p>
-    </article>`;
+    </section>`;
 
     const cob = G.cobertura(j, g.n, g.filtros, ult, 8000);
     const cobH = g.n === j.sorteadas ? G.coberturaHistorica(j, g.filtros, h, 0) : null;
@@ -499,57 +575,70 @@
       const padrao = G.filtrosPadrao(j, g.n)[nome];
       const [a, b] = f.limites;
       return `<div class="filtro${f.ativo ? '' : ' desligado'}">
-        <label class="chave"><input type="checkbox" data-campo="filtro-ativo" data-nome="${nome}" ${f.ativo ? 'checked' : ''} aria-label="Usar filtro ${A.METRICAS[nome].nome}"><span></span></label>
-        <div class="nome"><b>${A.METRICAS[nome].nome}</b><small>${nome === 'repetidas' ? `do concurso ${F.int(ult.n)} · ` : ''}típico ${padrao.min} a ${padrao.max}</small></div>
+        <button type="button" class="liga" data-acao="filtro-ativo" data-nome="${nome}" aria-pressed="${f.ativo}" aria-label="Usar filtro ${A.METRICAS[nome].nome}">
+          <span class="sw"></span><span class="tx"><b>${A.METRICAS[nome].nome}</b><small>${nome === 'repetidas' ? `do ${F.int(ult.n)} · ` : ''}típico ${padrao.min} a ${padrao.max}</small></span>
+        </button>
         <div class="faixa">${passo('filtro-min:' + nome, f.min, a, f.max, true)}<span>a</span>${passo('filtro-max:' + nome, f.max, f.min, b, true)}</div>
       </div>`;
     }).join('');
-    const cartaoFiltros = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Filtros de estrutura</span><h2>Formato das apostas</h2></div>
-        <button type="button" class="btn texto pequeno" data-acao="filtros-padrao">Padrão</button></div>
-      <div>${filtros}</div>
-      <div class="cobertura">
-        <div class="linha-config" style="border:0;padding:0"><div><b>Combinações aceitas</b><small>de todas as apostas possíveis de ${g.n} dezenas</small></div><b class="num">${F.pct(cob, 0)}</b></div>
-        <div class="medidor"><i style="width:${(cob * 100).toFixed(1)}%"></i></div>
-        ${cobH != null ? `<div class="linha-config" style="border:0;padding:0"><div><b>Sorteios reais que passariam</b><small>nos ${F.int(h.length - 1)} concursos da história</small></div><b class="num">${F.pct(cobH, 0)}</b></div>
-        <div class="medidor"><i style="width:${(cobH * 100).toFixed(1)}%"></i></div>` : ''}
-        <p class="nota">${cobH != null ? 'Os dois números ficam parecidos porque os filtros não sabem nada sobre o próximo sorteio: eles só escolhem o formato da aposta. ' : ''}Toda combinação tem a mesma chance de sair.</p>
+    const secFiltros = `<section class="sec">
+      <div class="sec-h"><h2>Filtros de formato</h2><button type="button" class="btn gho sm" data-acao="filtros-padrao">Padrão</button></div>
+      <div class="sec-b">
+        <div>${filtros}</div>
+        <div class="hist-strip" style="--n:${cobH != null ? 2 : 1}">
+          <div><b>${F.pct(cob, 0)}</b><small>Combinações aceitas</small><div class="medidor"><i style="width:${(cob * 100).toFixed(1)}%"></i></div></div>
+          ${cobH != null ? `<div><b>${F.pct(cobH, 0)}</b><small>Sorteios que passariam</small><div class="medidor"><i style="width:${(cobH * 100).toFixed(1)}%"></i></div></div>` : ''}
+        </div>
+        <p class="nota" style="margin:0">${cobH != null ? `À esquerda, a parte de todas as apostas possíveis de ${g.n} dezenas que passa nos filtros; à direita, quantos dos ${F.int(h.length - 1)} sorteios reais passariam. Os dois ficam parecidos porque os filtros não sabem nada sobre o próximo sorteio: só escolhem o formato da aposta. ` : `Parte de todas as apostas possíveis de ${g.n} dezenas que passa nos filtros. `}Toda combinação tem a mesma chance de sair.</p>
       </div>
-    </article>`;
+    </section>`;
 
-    let cartaoResultado = '';
+    const fx = new Set(g.fixas), ex = new Set(g.excluidas);
+    const marcadas = g.fixas.length + g.excluidas.length;
+    const secVolante = `<details class="sec" data-acao-toggle="ger-volante" ${g.volanteAberto || marcadas ? 'open' : ''}>
+      <summary class="sec-h"><h2>Fixar ou excluir dezenas</h2>${marcadas ? `<span class="count">${g.fixas.length} fixas · ${g.excluidas.length} fora</span>` : '<span class="count">opcional</span>'}<span class="seta-sum" style="margin-left:6px">${ico('seta', 16)}</span></summary>
+      <div class="sec-b">
+        <div class="legenda-volante"><span><i class="fixa"></i>1 toque: fixa</span><span><i class="excluida"></i>2 toques: fora</span><span><i></i>3 toques: livre</span></div>
+        <div class="volante${j.total > 60 ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((n) =>
+          `<button type="button" class="cel${fx.has(n) ? ' fixa' : ex.has(n) ? ' excluida' : ''}" data-acao="ger-dezena" data-n="${n}" aria-label="Dezena ${dz(n)}${fx.has(n) ? ', fixa' : ex.has(n) ? ', excluída' : ''}">${dz(n)}</button>`).join('')}</div>
+        <div class="acoes-linha"><span class="contagem"><b>${g.fixas.length}</b> fixas · <b>${g.excluidas.length}</b> fora · ${j.total - g.fixas.length - g.excluidas.length} livres</span>
+          ${marcadas ? '<button type="button" class="btn gho sm" data-acao="ger-limpar" style="margin-left:auto">Limpar</button>' : ''}</div>
+      </div>
+    </details>`;
+
+    let secResultado = '';
     if (g.resultado) {
       const r = g.resultado;
-      cartaoResultado = `<article class="cartao" id="apostasGeradas">
-        <div class="cartao-topo"><div><span class="sobre-titulo">Resultado</span><h2>${F.plural(r.jogos.length, 'aposta gerada', 'apostas geradas')}</h2></div>
-          ${r.jogos.length > 1 ? `<div class="acoes"><button type="button" class="btn pequeno" data-acao="ger-copiar-todas">${ICO.copiar}Copiar</button><button type="button" class="btn pequeno" data-acao="ger-salvar-todas">${ICO.salvar}Salvar todas</button></div>` : ''}</div>
-        ${r.aviso ? `<p class="faixa-aviso">${F.esc(r.aviso)}</p>` : ''}
-        <div class="apostas">${r.jogos.map((x, i) => {
-          const m = A.todasMetricas(j, x.dezenas, ult.d);
-          const resumo = j.metricas.map((nome) => `${A.METRICAS[nome].curto === 'soma' ? 'soma ' + m[nome] : m[nome] + ' ' + A.METRICAS[nome].curto}`).join(' · ');
-          return `<div class="aposta">
-            <div class="aposta-cab"><b>Aposta ${i + 1}${j.temMes ? ' · ' + LL.MESES[x.mes] : ''}</b>
-              <div class="acoes">
-                <button type="button" class="icone" data-acao="ger-copiar" data-i="${i}" title="Copiar" aria-label="Copiar aposta ${i + 1}">${ICO.copiar}</button>
-                <button type="button" class="icone" data-acao="ger-conferir" data-i="${i}" title="Conferir" aria-label="Conferir aposta ${i + 1}">${ICO.conferir}</button>
-                <button type="button" class="icone" data-acao="ger-salvar" data-i="${i}" title="Salvar" aria-label="Salvar aposta ${i + 1}">${ICO.salvar}</button>
-              </div></div>
-            ${bolas(x.dezenas, {})}
-            <p class="resumo">${resumo}</p>
-          </div>`;
-        }).join('')}</div>
-        <p class="nota">Cada aposta acima tem a mesma chance de qualquer outra de ${g.n} dezenas: ${F.umEm(C.chanceAcertos(j, g.n, j.faixas[0]))} para ${LL.nomeFaixa(j, j.faixas[0]).toLowerCase()}.</p>
-      </article>`;
+      secResultado = `<section class="sec" id="apostasGeradas" style="scroll-margin-top:110px">
+        <div class="sec-h"><h2>Apostas geradas</h2><span class="count">${r.jogos.length}</span></div>
+        <div class="sec-b">
+          ${r.aviso ? aviso(F.esc(r.aviso)) : ''}
+          ${r.jogos.length > 1 ? `<div class="acoes-linha"><button type="button" class="btn gho sm" data-acao="ger-copiar-todas">${ico('copiar')}Copiar todas</button><button type="button" class="btn gho sm" data-acao="ger-salvar-todas">${ico('salvar')}Salvar todas</button></div>` : ''}
+          ${r.jogos.map((x, i) => {
+            const m = A.todasMetricas(j, x.dezenas, ult.d);
+            const resumo = j.metricas.map((nome) => `${A.METRICAS[nome].curto === 'soma' ? 'soma ' + m[nome] : m[nome] + ' ' + A.METRICAS[nome].curto}`).join(' · ');
+            return `<div class="aposta">
+              <div class="aposta-cab"><b>Aposta ${i + 1}${j.temMes ? ' · ' + LL.MESES[x.mes] : ''}</b>
+                <button type="button" class="icob-sm" data-acao="ger-copiar" data-i="${i}" title="Copiar" aria-label="Copiar aposta ${i + 1}">${ico('copiar')}</button>
+                <button type="button" class="icob-sm" data-acao="ger-conferir" data-i="${i}" title="Conferir" aria-label="Conferir aposta ${i + 1}">${ico('conferir')}</button>
+                <button type="button" class="icob-sm" data-acao="ger-salvar" data-i="${i}" title="Salvar em Meus jogos" aria-label="Salvar aposta ${i + 1}">${ico('salvar')}</button>
+              </div>
+              ${bolas(x.dezenas, { tam: j.total > 60 ? 'p' : '' })}
+              <p class="resumo">${resumo}</p>
+            </div>`;
+          }).join('')}
+          <p class="nota" style="margin:0">Cada aposta acima tem a mesma chance de qualquer outra de ${g.n} dezenas: ${F.umEm(C.chanceAcertos(j, g.n, j.faixas[0]))} para ${LL.nomeFaixa(j, j.faixas[0]).toLowerCase()}.</p>
+        </div>
+      </section>`;
     }
 
-    $('#s-gerador').innerHTML = `
-      <div class="cabeca-tela"><div><h1>Gerador</h1><p>Apostas ao acaso, no formato que você escolher</p></div></div>
-      <div class="duas">
-        <div class="coluna">${cartaoAposta}${cartaoFiltros}</div>
-        <div class="coluna">${cartaoVolante}
-          <button type="button" class="btn primario cheio" data-acao="gerar" style="height:46px">Gerar ${F.plural(g.quantidade, 'aposta', 'apostas')}</button>
-          ${cartaoResultado}</div>
-      </div>`;
+    const barra = `<div class="bar">
+      <div class="amt"><small>${F.plural(g.quantidade, 'aposta', 'apostas')} de ${g.n} dezenas</small><b>${F.moeda(custo1 * g.quantidade)}</b></div>
+      <button type="button" class="btn pri" data-acao="gerar">${ico('gerador')}Gerar ${F.plural(g.quantidade, 'aposta', 'apostas')}</button>
+    </div>`;
+
+    $('#s-gerador').innerHTML = appbar('Gerador', `apostas ao acaso · ${F.moeda(custo1)} cada`) +
+      `<div class="corpo">${secAposta}${secFiltros}${secVolante}${secResultado}</div>${barra}`;
   }
 
   function gerar() {
@@ -561,7 +650,7 @@
     g.resultado = r;
     renderGerador();
     const alvo = $('#apostasGeradas');
-    if (alvo && alvo.scrollIntoView && window.innerWidth < 900) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /* ================= CONFERIR ================= */
@@ -580,86 +669,102 @@
     const valido = n >= j.aposta[0] && n <= j.aposta[1] && (!j.temMes || cf.mes);
     const faixaTxt = j.aposta[0] === j.aposta[1] ? `${j.aposta[0]}` : `${j.aposta[0]} a ${j.aposta[1]}`;
 
-    const cartaoAposta = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Sua aposta</span><h2>Marque ${faixaTxt} dezenas</h2></div>
-        <span class="selo ${n >= j.aposta[0] && n <= j.aposta[1] ? 'acc' : ''} num">${n} marcadas</span></div>
-      <div class="volante${j.total > 60 ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((d) =>
-        `<button type="button" class="cel${marcadas.has(d) ? ' marcada' : ''}" data-acao="conf-dezena" data-n="${d}" aria-pressed="${marcadas.has(d)}" aria-label="Dezena ${dz(d)}">${dz(d)}</button>`).join('')}</div>
-      ${j.temMes ? `<label class="campo"><span>Mês de Sorte</span><select class="escolha" data-campo="conf-mes"><option value="0">Escolha o mês</option>${LL.MESES.slice(1).map((m, i) => `<option value="${i + 1}" ${cf.mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}
-      <div class="acoes">
-        <button type="button" class="btn pequeno" data-acao="conf-limpar" ${n ? '' : 'disabled'}>Limpar</button>
-        <button type="button" class="btn pequeno" data-acao="conf-completar" ${n >= j.aposta[0] ? 'disabled' : ''}>Completar ao acaso</button>
-        <button type="button" class="btn pequeno" data-acao="conf-digitar">Digitar números</button>
+    const secAposta = `<section class="sec">
+      <div class="sec-h"><h2>Sua aposta</h2><span class="badge num ${n >= j.aposta[0] && n <= j.aposta[1] ? 'acc' : 'mut'}">${n} marcadas</span></div>
+      <div class="sec-b">
+        <div class="volante${j.total > 60 ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((d) =>
+          `<button type="button" class="cel${marcadas.has(d) ? ' marcada' : ''}" data-acao="conf-dezena" data-n="${d}" aria-pressed="${marcadas.has(d)}" aria-label="Dezena ${dz(d)}">${dz(d)}</button>`).join('')}</div>
+        ${j.temMes ? `<label class="campo"><span>Mês de Sorte</span><select class="entrada" data-campo="conf-mes"><option value="0">Escolha o mês</option>${LL.MESES.slice(1).map((m, i) => `<option value="${i + 1}" ${cf.mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}
+        <div class="acoes-linha">
+          <button type="button" class="btn gho sm" data-acao="conf-limpar" ${n ? '' : 'disabled'}>Limpar</button>
+          <button type="button" class="btn gho sm" data-acao="conf-completar" ${n >= j.aposta[0] ? 'disabled' : ''}>Completar ao acaso</button>
+          <button type="button" class="btn gho sm" data-acao="conf-digitar">Digitar números</button>
+        </div>
+        ${estado.digitar ? `<form class="campo" data-form="conf-digitar"><span>Cole ou digite as dezenas separadas por espaço</span>
+          <div class="busca"><input class="entrada mono" name="texto" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01 04 07 10 …" style="padding-left:11px">
+          <button class="btn pri" type="submit">Usar</button></div></form>` : ''}
       </div>
-      ${estado.digitar ? `<form class="campo" data-form="conf-digitar"><span>Cole ou digite as dezenas separadas por espaço</span>
-        <input class="entrada num" name="texto" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01 04 07 10 …">
-        <div class="acoes"><button class="btn pequeno primario" type="submit">Usar estas dezenas</button></div></form>` : ''}
-    </article>`;
+    </section>`;
+
+    let falta = '';
+    if (!valido) {
+      falta = n < j.aposta[0] ? `marque mais ${j.aposta[0] - n} ${j.aposta[0] - n === 1 ? 'dezena' : 'dezenas'}`
+        : j.temMes && !cf.mes ? 'escolha o Mês de Sorte' : `passou do máximo de ${j.aposta[1]}`;
+    }
+    const barra = `<div class="bar">
+      <div class="amt"><small>${valido ? `${n} dezenas · ${F.plural(C.apostasSimples(j, n), 'aposta simples', 'apostas simples')}` : falta}</small><b>${valido ? F.moeda(C.custo(j, n)) : '—'}</b></div>
+      <button type="button" class="btn gho" data-acao="conf-copiar" ${valido ? '' : 'disabled'}>${ico('copiar')}Copiar</button>
+      <button type="button" class="btn pri" data-acao="conf-salvar" ${valido ? '' : 'disabled'}>${ico('salvar')}Salvar</button>
+    </div>`;
 
     if (!valido) {
-      $('#s-conferir').innerHTML = `
-        <div class="cabeca-tela"><div><h1>Conferir</h1><p>Custo, chances e como a aposta teria se saído</p></div></div>
-        <div class="duas"><div class="coluna">${cartaoAposta}</div>
-        <div class="coluna"><article class="cartao"><p class="texto">${n < j.aposta[0]
-          ? `Marque mais ${j.aposta[0] - n} ${j.aposta[0] - n === 1 ? 'dezena' : 'dezenas'} para ver o custo, as chances e o retrospecto da aposta em todos os ${F.int(h.length)} concursos.`
-          : j.temMes && !cf.mes ? 'Escolha o Mês de Sorte para completar a aposta.' : `A aposta passou do máximo de ${j.aposta[1]} dezenas.`}</p></article></div></div>`;
+      $('#s-conferir').innerHTML = appbar('Conferir', `marque ${faixaTxt} dezenas`) +
+        `<div class="corpo">${secAposta}<div class="nada"><span class="mark">${ico('conferir', 26)}</span><b>${cap(falta)}</b>
+          <p>Com a aposta completa aparecem o custo, as chances e como ela teria se saído em todos os ${F.int(h.length)} concursos.</p></div></div>${barra}`;
       return;
     }
 
     const aposta = cf.aposta;
     const det = D.ultimoDetalhe(j.id);
     const tab = C.tabelaChances(j, n);
-    const cartaoCusto = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Custo e chances</span><h2>${F.moeda(C.custo(j, n))}</h2></div>
-        <span class="selo">${F.plural(C.apostasSimples(j, n), 'aposta simples', 'apostas simples')}</span></div>
-      <div class="rolagem-x"><table class="tabela">
-        <thead><tr><th>Acertos</th><th class="d">Chance por concurso</th></tr></thead>
-        <tbody>${tab.linhas.map((l) => `<tr><td>${LL.nomeFaixa(j, l.k)}</td><td class="d">${F.umEm(l.p)}</td></tr>`).join('')}
-        <tr><td><b>Algum prêmio</b></td><td class="d"><b>${F.umEm(tab.algum)}</b></td></tr></tbody></table></div>
-      ${j.temMes ? '<p class="nota">O Mês de Sorte é um prêmio à parte: 1 chance em 12.</p>' : ''}
-    </article>`;
+    const secCusto = `<section class="sec">
+      <div class="sec-h"><h2>Custo e chances</h2></div>
+      <div class="sec-b">
+        <div class="hist-strip" style="--n:2">
+          <div><b>${F.moeda(C.custo(j, n))}</b><small>Custo da aposta</small></div>
+          <div><b>${F.int(C.apostasSimples(j, n))}</b><small>${C.apostasSimples(j, n) === 1 ? 'Aposta simples' : 'Apostas simples'}</small></div>
+        </div>
+        <div class="tab-rola"><table class="tabela">
+          <thead><tr><th>Acertos</th><th class="d">Chance por concurso</th></tr></thead>
+          <tbody>${tab.linhas.map((l) => `<tr><td>${LL.nomeFaixa(j, l.k)}</td><td class="d">${F.umEm(l.p)}</td></tr>`).join('')}
+          <tr class="forte"><td>Algum prêmio</td><td class="d">${F.umEm(tab.algum)}</td></tr></tbody></table></div>
+        ${j.temMes ? '<p class="nota" style="margin:0">O Mês de Sorte é um prêmio à parte: 1 chance em 12.</p>' : ''}
+      </div>
+    </section>`;
 
-    const cu = C.conferirConcurso(j, aposta, cf.mes, ult, det);
-    const cartaoUltimo = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Último concurso · ${F.int(ult.n)}</span><h2>${cu.h} ${cu.h === 1 ? 'acerto' : 'acertos'}${cu.mesAcertou ? ' + Mês de Sorte' : ''}</h2></div>
-        ${cu.premiado ? `<span class="selo ok">${ICO.ok}Premiada</span>` : '<span class="selo">Sem prêmio</span>'}</div>
-      ${bolas(aposta, { acertos: cu.acertadas })}
-      <p class="texto">${cu.premiado ? cap(descrevePremios(cu)) : 'Nenhuma faixa premiada neste concurso.'}</p>
-      <p class="nota">Bolas cheias são as dezenas que saíram no concurso ${F.int(ult.n)} (${F.data(ult.data)}).</p>
-    </article>`;
+    const cu = C.conferirConcurso(j, aposta, cf.mes, ult, det && det.n === ult.n ? det : null);
+    const secUltimo = `<section class="sec">
+      <div class="sec-h"><h2>Último concurso</h2><span class="count">${F.int(ult.n)} · ${F.dataCurta(ult.data)}</span></div>
+      <div class="sec-b">
+        <div class="linha-config"><div class="tx"><b style="font-family:var(--cond);font-size:21px">${cu.h} ${cu.h === 1 ? 'acerto' : 'acertos'}${cu.mesAcertou ? ' + Mês de Sorte' : ''}</b>
+          <small>${cu.premiado ? cap(descrevePremios(j, cu)) : 'Nenhuma faixa premiada neste concurso.'}</small></div>
+          ${cu.premiado ? `<span class="badge ok">${ico('ok', 12)}Premiada</span>` : '<span class="badge mut">Sem prêmio</span>'}</div>
+        ${bolas(aposta, { acertos: cu.acertadas, tam: j.total > 60 ? 'p' : '' })}
+        <p class="nota" style="margin:0">Bolas cheias são as dezenas que saíram no concurso ${F.int(ult.n)} (${F.data(ult.data)}).</p>
+      </div>
+    </section>`;
 
     const ret = C.retrospecto(j, aposta, cf.mes, h);
     const multipla = n > j.aposta[0];
     const esperadoPremio = h.length * tab.algum;
     const melhor = ret.melhores[0];
-    const cartaoRetro = `<article class="cartao">
-      <div class="cartao-topo"><div><span class="sobre-titulo">Retrospecto</span><h2>Se tivesse jogado nos ${F.int(ret.T)} concursos</h2></div></div>
-      <div class="rolagem-x"><table class="tabela">
-        <thead><tr><th>Acertos</th><th class="d">Concursos</th><th class="d">Esperado</th>${multipla ? '<th class="d">Prêmios</th>' : ''}</tr></thead>
-        <tbody>${ret.faixas.map((f) => `<tr><td>${LL.nomeFaixa(j, f.k)}</td><td class="d">${F.int(f.vezes)}</td>
-          <td class="d">${f.esperado < 10 ? F.dec(f.esperado, f.esperado < 0.1 ? 3 : 1) : F.int(f.esperado)}</td>${multipla ? `<td class="d">${F.int(f.premios)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
-      <p class="texto">Teria ganhado algum prêmio em <b>${F.int(ret.concursosPremiados)}</b> concursos (${F.pct(ret.concursosPremiados / ret.T)}). Pelo acaso, o esperado é ${F.int(esperadoPremio)} (${F.pct(tab.algum)}).${j.temMes ? ` O mês teria saído ${F.int(ret.mesesAcertados)} vezes.` : ''}</p>
-      <p class="texto">Melhor resultado: <b>${ret.melhor} acertos</b>${melhor ? `, ${ret.vezesMelhor > 1 ? `${F.int(ret.vezesMelhor)} vezes, a última no concurso` : 'no concurso'} <button type="button" class="link" data-acao="abrir-concurso" data-n="${melhor.n}">${F.int(melhor.n)}</button> (${F.data(melhor.data)})` : ''}.</p>
-      <p class="nota">"Esperado" é quanto uma aposta qualquer de ${n} dezenas acertaria em média nesse número de concursos. Ficar perto do esperado é o normal; o passado não muda a chance do próximo sorteio.</p>
-    </article>`;
+    const secRetro = `<section class="sec">
+      <div class="sec-h"><h2>Retrospecto</h2><span class="count">${F.int(ret.T)} concursos</span></div>
+      <div class="sec-b">
+        <div class="tab-rola"><table class="tabela">
+          <thead><tr><th>Acertos</th><th class="d">Concursos</th><th class="d">Esperado</th>${multipla ? '<th class="d">Prêmios</th>' : ''}</tr></thead>
+          <tbody>${ret.faixas.map((f) => `<tr><td>${LL.nomeFaixa(j, f.k)}</td><td class="d">${F.int(f.vezes)}</td>
+            <td class="d">${f.esperado < 10 ? F.dec(f.esperado, f.esperado < 0.1 ? 3 : 1) : F.int(f.esperado)}</td>${multipla ? `<td class="d">${F.int(f.premios)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+        <p class="texto">Teria ganhado algum prêmio em <b>${F.int(ret.concursosPremiados)}</b> concursos (${F.pct(ret.concursosPremiados / ret.T)}). Pelo acaso, o esperado é ${F.int(esperadoPremio)} (${F.pct(tab.algum)}).${j.temMes ? ` O mês teria saído ${F.int(ret.mesesAcertados)} vezes.` : ''}</p>
+        <p class="texto">Melhor resultado: <b>${ret.melhor} acertos</b>${melhor ? `, ${ret.vezesMelhor > 1 ? `${F.int(ret.vezesMelhor)} vezes, a última no concurso` : 'no concurso'} <button type="button" class="btn link" data-acao="abrir-concurso" data-n="${melhor.n}">${F.int(melhor.n)}</button> (${F.data(melhor.data)})` : ''}.</p>
+        <p class="nota" style="margin:0">"Esperado" é quanto uma aposta qualquer de ${n} dezenas acertaria em média nesse número de concursos. Ficar perto do esperado é o normal; o passado não muda a chance do próximo sorteio.</p>
+      </div>
+    </section>`;
 
     const estr = C.estrutura(j, aposta, ult);
-    const cartaoFormato = `<article class="cartao">
-      <span class="sobre-titulo">Formato da aposta</span>
-      <div class="rolagem-x"><table class="tabela">
-        <thead><tr><th>Medida</th><th class="d">Sua aposta</th><th class="d">Típico</th><th class="d"></th></tr></thead>
-        <tbody>${estr.map((e) => `<tr><td>${A.METRICAS[e.nome].nome}</td><td class="d"><b>${e.valor}</b></td><td class="d">${e.lo} a ${e.hi}</td>
-          <td class="d">${e.tipico ? '<span class="selo ok">típico</span>' : '<span class="selo warn">incomum</span>'}</td></tr>`).join('')}</tbody></table></div>
-      <p class="nota">"Típico" é a faixa onde caem 90% das apostas de ${n} dezenas feitas ao acaso. Uma aposta incomum tem a mesma chance de ganhar; só é diferente da maioria.</p>
-    </article>`;
+    const secFormato = `<section class="sec">
+      <div class="sec-h"><h2>Formato da aposta</h2></div>
+      <div class="sec-b">
+        <div class="tab-rola"><table class="tabela">
+          <thead><tr><th>Medida</th><th class="d">Sua aposta</th><th class="d">Típico</th><th class="d"></th></tr></thead>
+          <tbody>${estr.map((e) => `<tr><td>${A.METRICAS[e.nome].nome}</td><td class="d"><b>${e.valor}</b></td><td class="d">${e.lo} a ${e.hi}</td>
+            <td class="d">${e.tipico ? '<span class="badge ok">típico</span>' : '<span class="badge new">incomum</span>'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="nota" style="margin:0">"Típico" é a faixa onde caem 90% das apostas de ${n} dezenas feitas ao acaso. Uma aposta incomum tem a mesma chance de ganhar; só é diferente da maioria.</p>
+      </div>
+    </section>`;
 
-    $('#s-conferir').innerHTML = `
-      <div class="cabeca-tela"><div><h1>Conferir</h1><p>Custo, chances e como a aposta teria se saído</p></div>
-        <div class="acoes"><button type="button" class="btn pequeno" data-acao="conf-copiar">${ICO.copiar}Copiar</button><button type="button" class="btn pequeno primario" data-acao="conf-salvar">${ICO.salvar}Salvar em Meus jogos</button></div></div>
-      <div class="duas">
-        <div class="coluna">${cartaoAposta}${cartaoCusto}</div>
-        <div class="coluna">${cartaoUltimo}${cartaoRetro}${cartaoFormato}</div>
-      </div>`;
+    $('#s-conferir').innerHTML = appbar('Conferir', `${n} dezenas · ${F.moeda(C.custo(j, n))}`) +
+      `<div class="corpo">${secAposta}${secCusto}${secUltimo}${secRetro}${secFormato}</div>${barra}`;
   }
 
   /* ================= MEUS JOGOS ================= */
@@ -684,105 +789,111 @@
     if (estado.filtroJogos !== 'todas' && !contagem[estado.filtroJogos]) estado.filtroJogos = 'todas';
     const lista = estado.filtroJogos === 'todas' ? todos : todos.filter((g) => g.jogo === estado.filtroJogos);
 
-    const filtros = todos.length ? `<div class="seg" role="group" aria-label="Filtrar">
-      <button type="button" data-acao="filtro-jogos" data-valor="todas" aria-pressed="${estado.filtroJogos === 'todas'}">Todas (${todos.length})</button>
-      ${LL.ORDEM.filter((id) => contagem[id]).map((id) => `<button type="button" data-acao="filtro-jogos" data-valor="${id}" aria-pressed="${estado.filtroJogos === id}">${LL.LOTERIAS[id].nome} (${contagem[id]})</button>`).join('')}
+    const filtros = todos.length ? `<div class="chips" role="group" aria-label="Filtrar">
+      <button type="button" data-acao="filtro-jogos" data-valor="todas" aria-pressed="${estado.filtroJogos === 'todas'}">Todas<i>${todos.length}</i></button>
+      ${LL.ORDEM.filter((id) => contagem[id]).map((id) => `<button type="button" data-acao="filtro-jogos" data-valor="${id}" aria-pressed="${estado.filtroJogos === id}">${LL.LOTERIAS[id].nome}<i>${contagem[id]}</i></button>`).join('')}
     </div>` : '';
 
-    const cartoes = lista.map((g) => {
+    const itens = lista.map((g) => {
       const s = situacaoJogo(g);
       const j = s.j;
-      let status, hist = '';
+      const pal = LL.cores.paletaDe(j.cor);
+      let status, dts = '', texto = '';
       if (s.aguardando) {
         const det = D.ultimoDetalhe(g.jogo);
-        const quando = det && det.proximo && det.proximo.n === s.ini && det.proximo.data ? ` (${F.diaSemana(det.proximo.data)}, ${F.dataCurta(det.proximo.data)})` : '';
-        status = `<span class="selo">Aguardando o concurso ${F.int(s.ini)}${quando}</span>`;
+        const quando = det && det.proximo && det.proximo.n === s.ini && det.proximo.data ? ` · ${F.diaCurto(det.proximo.data)}` : '';
+        status = `<span class="badge info">aguardando o ${F.int(s.ini)}${quando}</span>`;
       } else {
-        status = `<span class="selo ${s.c.premiado ? 'ok' : ''}">${s.c.premiado ? ICO.ok : ''}Concurso ${F.int(s.ult.n)}: ${s.c.h} acertos</span>`;
+        status = `<span class="badge ${s.c.premiado ? 'ok' : 'mut'}">${s.c.premiado ? ico('ok', 12) : ''}${F.int(s.ult.n)}: ${s.c.h} acertos</span>`;
+        texto = `<p class="texto">${s.c.premiado ? cap(descrevePremios(j, s.c)) : 'Sem prêmio no último concurso.'}</p>`;
         if (s.ret.T > 1) {
-          hist = `<p class="historico-jogo">Desde o concurso ${F.int(s.ini)}: ${F.plural(s.ret.T, 'concurso', 'concursos')} · ${s.ret.concursosPremiados ? F.plural(s.ret.concursosPremiados, 'premiado', 'premiados') : 'nenhum premiado'} · melhor: ${s.ret.melhor} acertos</p>`;
+          dts = `<div class="dts">desde o concurso <b>${F.int(s.ini)}</b> · ${F.plural(s.ret.T, 'concurso', 'concursos')} · ${s.ret.concursosPremiados ? `<b>${F.plural(s.ret.concursosPremiados, 'premiado', 'premiados')}</b>` : 'nenhum premiado'} · melhor: ${s.ret.melhor} acertos</div>`;
         }
       }
-      return `<article class="cartao jogo-salvo cor-${g.jogo}">
-        <div class="jogo-cab"><div class="tit"><i></i>${j.nome} · ${g.dezenas.length} dezenas${j.temMes ? ' · ' + LL.MESES[g.mes] : ''}</div>${status}</div>
+      return `<div class="jogo" style="--acc-l:${pal.L.accent};--acc-e:${pal.E.accent}">
+        <div class="jogo-cab"><span class="tit"><span class="pt" style="background:${j.cor}"></span>${j.nome} · ${g.dezenas.length} dezenas${j.temMes ? ' · ' + LL.MESES[g.mes] : ''}</span>${status}</div>
         ${bolas(g.dezenas, { tam: 'p', acertos: s.aguardando ? null : s.c.acertadas })}
-        ${!s.aguardando ? `<p class="texto">${s.c.premiado ? cap(descrevePremiosDe(j, s.c)) : 'Sem prêmio no último concurso.'}</p>` : ''}
-        ${hist}
-        <div class="acoes" style="justify-content:space-between">
-          <span class="sub">Salva em ${F.data(g.criadoEm.slice(0, 10))}${g.origem ? ' · ' + F.esc(g.origem) : ''}</span>
-          <span class="acoes">
-            <button type="button" class="icone" data-acao="jogo-conferir" data-id="${g.id}" title="Conferir em detalhe" aria-label="Conferir">${ICO.conferir}</button>
-            <button type="button" class="icone" data-acao="jogo-copiar" data-id="${g.id}" title="Copiar" aria-label="Copiar">${ICO.copiar}</button>
-            <button type="button" class="icone" data-acao="jogo-excluir" data-id="${g.id}" title="Excluir" aria-label="Excluir">${ICO.excluir}</button>
-          </span>
+        ${texto}${dts}
+        <div class="rodape-jogo">
+          <span class="quando">Salva em ${F.data(g.criadoEm.slice(0, 10))}${g.origem ? ' · ' + F.esc(g.origem) : ''}</span>
+          <button type="button" class="icob-sm" data-acao="jogo-conferir" data-id="${g.id}" title="Conferir em detalhe" aria-label="Conferir">${ico('conferir')}</button>
+          <button type="button" class="icob-sm" data-acao="jogo-copiar" data-id="${g.id}" title="Copiar" aria-label="Copiar">${ico('copiar')}</button>
+          <button type="button" class="icob-sm" data-acao="jogo-excluir" data-id="${g.id}" title="Excluir" aria-label="Excluir">${ico('excluir')}</button>
         </div>
-      </article>`;
+      </div>`;
     }).join('');
 
-    $('#s-jogos').innerHTML = `
-      <div class="cabeca-tela"><div><h1>Meus jogos</h1><p>Conferidos sozinhos a cada concurso novo</p></div>
-        <button type="button" class="btn pequeno" data-acao="backup">Backup</button></div>
-      ${filtros}
-      ${todos.length ? `<div class="duas" style="align-items:start">${lista.length ? `<div class="coluna">${cartoes}</div>` : ''}</div>`
-        : `<article class="cartao vazio">${ICO.vazio}<b>Nenhuma aposta guardada</b>Gere ou confira uma aposta e toque em <i>Salvar</i>. Ela passa a ser conferida sozinha a cada concurso.</article>`}`;
-    // duas colunas no computador: reparte os cartões
-    const dois = $('#s-jogos .duas .coluna');
-    if (dois && window.innerWidth >= 900 && lista.length > 1) {
-      const cards = Array.from(dois.children);
-      const col2 = document.createElement('div');
-      col2.className = 'coluna';
-      cards.forEach((c, i) => { if (i % 2) col2.appendChild(c); });
-      dois.parentNode.appendChild(col2);
-    }
+    const backup = `<button class="icob" type="button" data-acao="backup" aria-label="Backup de Meus jogos" title="Backup">${ico('backup', 21)}</button>`;
+    $('#s-jogos').innerHTML = appbar('Meus jogos', todos.length ? `${F.plural(todos.length, 'aposta', 'apostas')} · conferidas a cada concurso` : 'conferidos sozinhos a cada concurso', backup) +
+      `<div class="corpo">${filtros}${todos.length ? `<div>${itens}</div>`
+        : `<div class="nada"><span class="mark">${ico('jogos', 26)}</span><b>Nenhuma aposta guardada</b><p>Gere ou confira uma aposta e toque em <i>Salvar</i>. Ela passa a ser conferida sozinha a cada concurso novo.</p>
+           <button type="button" class="btn pri" data-acao="ir" data-tela="gerador" style="margin-top:6px">${ico('gerador')}Gerar apostas</button></div>`}</div>`;
   }
 
-  function descrevePremiosDe(j, c) {
-    if (!c.premiado) return 'sem prêmio';
-    const partes = c.premios.map((p) => (p.qtd > 1 ? `${F.int(p.qtd)} × ` : '') + LL.nomeFaixa(j, p.k));
-    if (c.mesAcertou) partes.push('Mês de Sorte');
-    return partes.join(' + ') + (c.total ? ` · ${c.totalExato ? '' : 'a partir de '}${F.moeda(c.total)}` : '');
+  /* ---------- folhas: loteria, ajustes, sobre, backup ---------- */
+  function abrirLoterias() {
+    abrirFolha('Loteria', LL.ORDEM.map((id) => {
+      const j = LL.LOTERIAS[id];
+      const h = D.historico(id);
+      const u = h[h.length - 1];
+      const atual = id === estado.loteria;
+      return `<button class="opt" type="button" data-acao="loteria" data-id="${id}" aria-current="${atual}">
+        <span class="ico cor" style="background:${j.cor};color:#fff">${marca(17)}</span>
+        <span class="d">${j.nome}<small>concurso ${F.int(u.n)} · ${F.diaCurto(u.data)}</small></span>
+        ${atual ? `<span class="p">${ico('ok', 18)}</span>` : ''}
+      </button>`;
+    }).join(''), 'loterias');
   }
 
-  /* ---------- sobre ---------- */
+  function abrirAjustes() {
+    abrirFolha('Ajustes', `
+      <button class="opt" type="button" data-acao="atualizar-todas"><span class="ico">${ico('atualizar', 18)}</span>
+        <span class="d">Atualizar todas as loterias<small>Busca agora na CAIXA os concursos que faltam</small></span></button>
+      <button class="opt" type="button" data-acao="backup"><span class="ico">${ico('backup', 18)}</span>
+        <span class="d">Backup de Meus jogos<small>Copiar as apostas ou trazer de outro aparelho</small></span></button>
+      <button class="opt" type="button" data-acao="sobre"><span class="ico">${ico('info', 18)}</span>
+        <span class="d">Sobre o LotoLab<small>Versão, de onde vêm os dados e como ler as estatísticas</small></span></button>`, 'ajustes');
+  }
+
   function abrirSobre() {
     const linhas = LL.ORDEM.map((id) => {
       const h = D.historico(id);
       const u = h[h.length - 1];
       const info = D.estadoSinc(id);
-      return `<tr><td><span class="cor-${id}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dot);margin-right:7px"></span>${LL.LOTERIAS[id].nome}</td>
-        <td class="d num">${F.int(u.n)}</td><td class="d">${F.dataCurta(u.data)}</td><td class="d">${info && info.em ? F.quando(info.em) : '—'}</td></tr>`;
+      return `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${LL.LOTERIAS[id].cor};margin-right:7px"></span>${LL.LOTERIAS[id].nome}</td>
+        <td class="d">${F.int(u.n)}</td><td class="d">${F.dataCurta(u.data)}</td><td class="d">${info && info.em ? F.quando(info.em) : '—'}</td></tr>`;
     }).join('');
     const gerado = D.geradoEm();
-    abrirFolha('Sobre o LotoLab', `
-      <div><b style="font-size:16px">LotoLab ${F.esc(window.LOTOLAB_VERSAO || '')}</b><p class="sub">Resultados, estatística, gerador e conferência das loterias da CAIXA.</p></div>
-      <div class="rolagem-x"><table class="tabela"><thead><tr><th>Loteria</th><th class="d">Último</th><th class="d">Data</th><th class="d">Conferido</th></tr></thead><tbody>${linhas}</tbody></table></div>
-      <button type="button" class="btn cheio" data-acao="atualizar-todas">Atualizar todas agora</button>
-      <div class="aviso-forte">Loteria é jogo de azar. Toda combinação tem a mesma chance de sair, e nenhuma estatística, filtro ou sistema muda isso. Aposte só o que pode perder. Proibido para menores de 18 anos.</div>
-      <p class="nota"><strong>De onde vêm os dados.</strong> O histórico completo vem dentro do app${gerado ? ` (base de ${F.data(gerado.slice(0, 10))})` : ''}; os concursos novos são baixados da API pública da CAIXA ao abrir. Sem internet, o app funciona com o que já tem.</p>
-      <p class="nota"><strong>Como ler as estatísticas.</strong> Tudo é comparado com o que um sorteio honesto produziria. O "p" do teste de uniformidade abaixo de 0,05 indicaria um desvio difícil de explicar pelo acaso.</p>
-      <p class="nota">App independente, sem vínculo com a CAIXA. Preços conferidos em loterias.caixa.gov.br em 12/11/2026.</p>`);
-    folhaAberta = 'sobre';
+    abrirFolha('Sobre o LotoLab', `<div class="sec-b">
+      <div class="logo sm foot"><span class="tile">${marca(22)}</span><span class="logo-word"><b>LOTO</b><i>LAB</i></span></div>
+      <p class="texto">Versão <b class="mono">${F.esc(window.LOTOLAB_VERSAO || '')}</b> · resultados, estatística, gerador e conferência das loterias da CAIXA.</p>
+      <div class="tab-rola"><table class="tabela"><thead><tr><th>Loteria</th><th class="d">Último</th><th class="d">Data</th><th class="d">Conferido</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      ${aviso('Loteria é jogo de azar. Toda combinação tem a mesma chance de sair, e nenhuma estatística, filtro ou sistema muda isso. Aposte só o que pode perder. Proibido para menores de 18 anos.', 'bad')}
+      <p class="nota" style="margin:0"><b>De onde vêm os dados.</b> O histórico completo vem dentro do app${gerado ? ` (base de ${F.data(gerado.slice(0, 10))})` : ''}; os concursos novos são baixados da API pública da CAIXA ao abrir. Sem internet, o app funciona com o que já tem.</p>
+      <p class="nota" style="margin:0"><b>Como ler as estatísticas.</b> Tudo é comparado com o que um sorteio honesto produziria. O "p" do teste de uniformidade abaixo de 0,05 indicaria um desvio difícil de explicar pelo acaso.</p>
+      <p class="nota" style="margin:0">App independente, sem vínculo com a CAIXA. Preços conferidos em loterias.caixa.gov.br em 12/11/2026.</p>
+    </div>`, 'sobre');
   }
 
-  /* ---------- backup ---------- */
   function abrirBackup() {
-    abrirFolha('Backup de Meus jogos', `
-      <p class="texto">Os jogos ficam guardados só neste aparelho. Para levar para outro aparelho (ou guardar antes de desinstalar), copie o texto abaixo e cole no outro LotoLab.</p>
+    abrirFolha('Backup de Meus jogos', `<div class="sec-b">
+      <p class="texto">Os jogos ficam guardados só neste aparelho. Para levar para outro (ou guardar antes de desinstalar), copie o texto abaixo e cole no outro LotoLab.</p>
       <label class="campo"><span>Seus jogos (${J.listar().length})</span><textarea class="entrada" id="backupSaida" readonly>${F.esc(J.exportar())}</textarea></label>
-      <button type="button" class="btn" data-acao="backup-copiar">${ICO.copiar}Copiar texto</button>
-      <hr class="separa">
-      <label class="campo"><span>Trazer jogos de um backup</span><textarea class="entrada" id="backupEntrada" placeholder="Cole aqui o texto do backup"></textarea></label>
-      <button type="button" class="btn primario" data-acao="backup-importar">Importar</button>`);
-    folhaAberta = 'backup';
+      <div class="acoes-linha"><button type="button" class="btn gho" data-acao="backup-copiar">${ico('copiar')}Copiar texto</button></div>
+      <label class="campo" style="margin-top:8px"><span>Trazer jogos de um backup</span><textarea class="entrada" id="backupEntrada" placeholder="Cole aqui o texto do backup"></textarea></label>
+      <div class="acoes-linha"><button type="button" class="btn pri" data-acao="backup-importar">Importar</button></div>
+    </div>`, 'backup');
   }
 
   /* ---------------- folha e toast ---------------- */
   let folhaAberta = null;
-  function abrirFolha(titulo, html) {
+  function abrirFolha(titulo, html, id) {
     $('#folhaTitulo').textContent = titulo;
     $('#folhaCorpo').innerHTML = html;
+    $('#folhaCorpo').scrollTop = 0;
     $('#folha').hidden = false;
     document.body.style.overflow = 'hidden';
+    folhaAberta = id || 'folha';
   }
   function fecharFolha() {
     $('#folha').hidden = true;
@@ -817,23 +928,22 @@
   async function sincronizar(id, silencioso) {
     const antes = D.ultimoNumero(id);
     estado.sinc[id] = { rodando: true };
-    if (id === estado.loteria) renderStatus();
+    if (id === estado.loteria) atualizarConexao();
     const r = await D.sincronizar(id, (feitos, total) => {
       estado.sinc[id] = { rodando: true, feitos, total };
-      if (id === estado.loteria) renderStatus();
+      if (id === estado.loteria) atualizarConexao();
     });
     estado.sinc[id] = { rodando: false, erro: r.erro };
-    if (r.novos > 0) {
-      avisarPremios(id, antes);
-      if (id === estado.loteria) renderAtual();
-      else if (estado.aba === 'jogos') renderJogos();
-    } else if (id === estado.loteria && estado.aba === 'resultado') {
-      renderResultado();          // o detalhe do último pode ter chegado agora
-    }
+    if (r.novos > 0) avisarPremios(id, antes);
+    // concurso novo, ou só o detalhe do último que chegou agora
+    if (id === estado.loteria && (r.novos > 0 || estado.tela === 'inicio' || estado.tela === 'resultado')) renderAtual();
+    else if (estado.tela === 'jogos' && r.novos > 0) renderJogos();
+    else if (estado.tela === 'inicio') renderInicio();
     if (id === estado.loteria) {
-      renderStatus();
+      atualizarConexao();
       if (r.erro && !silencioso) toast('Sem resposta da CAIXA agora. Mostrando os dados que o app já tem.');
       else if (!silencioso && r.novos) toast(`${F.plural(r.novos, 'concurso novo', 'concursos novos')} da ${LL.LOTERIAS[id].nome}.`);
+      else if (!silencioso && !r.erro) toast(`${LL.LOTERIAS[id].nome} em dia: o último concurso é o ${F.int(D.ultimoNumero(id))}.`);
     }
     return r;
   }
@@ -854,24 +964,31 @@
     if (!ganhos.length) return;
     estado.novidades += ganhos.length;
     D.guarda.gravar('novidades', estado.novidades);
-    atualizarContador();
     const x = ganhos[ganhos.length - 1];
     toast(ganhos.length === 1
       ? `Prêmio: sua aposta da ${j.nome} fez ${x.r.h} acertos no concurso ${F.int(x.c.n)}.`
       : `${ganhos.length} prêmios nas suas apostas da ${j.nome}. Veja em Meus jogos.`,
-      { rotulo: 'Ver', fn: () => mostrarAba('jogos', true) }, 8000);
+      { rotulo: 'Ver', fn: () => ir('jogos') }, 8000);
   }
 
   async function atualizarTodas() {
-    await sincronizar(estado.loteria);
+    await sincronizar(estado.loteria, true);
     for (const id of LL.ORDEM) if (id !== estado.loteria) await sincronizar(id, true);
+    const erro = LL.ORDEM.some((id) => estado.sinc[id] && estado.sinc[id].erro);
+    toast(erro ? 'Algumas loterias ficaram sem resposta da CAIXA. Tente de novo mais tarde.' : 'Todas as loterias estão em dia.');
     if (folhaAberta === 'sobre') abrirSobre();
   }
 
   /* ---------------- ações ---------------- */
   const acoes = {
-    'loteria': (b) => trocarLoteria(b.dataset.id),
-    'ir-aba': (b) => mostrarAba(b.dataset.aba, true),
+    'ir': (b) => ir(b.dataset.tela),
+    'inicio': () => voltarInicio(),
+    'loteria': (b) => { trocarLoteria(b.dataset.id); if (folhaAberta === 'loterias') fecharFolha(); },
+    'escolher-loteria': () => abrirLoterias(),
+    'ajustes': () => abrirAjustes(),
+    'sobre': () => abrirSobre(),
+    'atualizar': () => { if (!(estado.sinc[estado.loteria] || {}).rodando) sincronizar(estado.loteria); },
+    'atualizar-todas': () => { fecharFolha(); atualizarTodas(); },
     'fechar-folha': () => fecharFolha(),
     'abrir-concurso': (b) => abrirConcurso(Number(b.dataset.n)),
     'mais-anteriores': () => { estado.anteriores += 10; renderResultado(); },
@@ -908,10 +1025,18 @@
         g.fixas.push(n);
       }
       g.fixas.sort((a, c) => a - c); g.excluidas.sort((a, c) => a - c);
+      g.volanteAberto = true;
       renderGerador();
     },
     'ger-limpar': () => { const g = cfgGerador(lot()); g.fixas = []; g.excluidas = []; renderGerador(); },
-    'filtros-padrao': () => { const j = lot(), g = cfgGerador(j); g.filtros = G.filtrosPadrao(j, g.n); renderGerador(); },
+    'filtro-ativo': (b) => {
+      const g = cfgGerador(lot());
+      const f = g.filtros[b.dataset.nome];
+      f.ativo = !f.ativo;
+      g.resultado = null;
+      renderGerador();
+    },
+    'filtros-padrao': () => { const j = lot(), g = cfgGerador(j); g.filtros = G.filtrosPadrao(j, g.n); g.resultado = null; renderGerador(); },
     'gerar': () => gerar(),
     'ger-copiar': (b) => { const j = lot(), x = cfgGerador(j).resultado.jogos[Number(b.dataset.i)]; copiar(textoAposta(j, x.dezenas, x.mes)); },
     'ger-copiar-todas': () => { const j = lot(); copiar(cfgGerador(j).resultado.jogos.map((x) => textoAposta(j, x.dezenas, x.mes)).join('\n')); },
@@ -929,7 +1054,7 @@
     'ger-conferir': (b) => {
       const j = lot(), x = cfgGerador(j).resultado.jogos[Number(b.dataset.i)];
       estado.conf[j.id] = { aposta: x.dezenas.slice(), mes: x.mes || 0 };
-      mostrarAba('conferir', true);
+      ir('conferir');
     },
     // conferir
     'conf-dezena': (b) => {
@@ -962,8 +1087,8 @@
       const g = J.listar().find((x) => x.id === b.dataset.id);
       if (!g) return;
       estado.conf[g.jogo] = { aposta: g.dezenas.slice(), mes: g.mes || 0 };
-      if (g.jogo !== estado.loteria) { estado.loteria = g.jogo; renderLoterias(); }
-      mostrarAba('conferir', true);
+      if (g.jogo !== estado.loteria) { estado.loteria = g.jogo; LL.cores.aplicar(lot().cor); salvarPref(); }
+      ir('conferir');
     },
     'jogo-copiar': (b) => { const g = J.listar().find((x) => x.id === b.dataset.id); if (g) copiar(textoAposta(LL.LOTERIAS[g.jogo], g.dezenas, g.mes)); },
     'jogo-excluir': (b) => {
@@ -978,10 +1103,9 @@
       const r = J.importar($('#backupEntrada').value);
       if (r.erro) { toast(cap(r.erro) + '.'); return; }
       fecharFolha();
-      renderJogos();
+      renderAtual();
       toast(`${F.plural(r.importados, 'aposta importada', 'apostas importadas')}${r.ignorados ? ` · ${r.ignorados} ignorada${r.ignorados > 1 ? 's' : ''} (repetidas ou inválidas)` : ''}.`);
-    },
-    'atualizar-todas': () => atualizarTodas()
+    }
   };
 
   /* passos dos filtros: "filtro-min:soma" / "filtro-max:soma" */
@@ -998,6 +1122,7 @@
   document.addEventListener('click', (e) => {
     const alvo = e.target.closest('[data-acao]');
     if (alvo) {
+      if (alvo.disabled) return;
       const a = alvo.dataset.acao;
       if (a.startsWith('filtro-min:') || a.startsWith('filtro-max:')) { acaoFiltro(a, alvo); return; }
       if (acoes[a]) { e.preventDefault(); acoes[a](alvo, e); }
@@ -1021,16 +1146,12 @@
     const j = lot();
     if (c === 'ger-mes') { cfgGerador(j).mes = Number(e.target.value); renderGerador(); }
     if (c === 'conf-mes') { cfgConf(j).mes = Number(e.target.value); renderConferir(); }
-    if (c === 'filtro-ativo') {
-      const g = cfgGerador(j);
-      g.filtros[e.target.dataset.nome].ativo = e.target.checked;
-      g.resultado = null;
-      renderGerador();
-    }
   });
 
   document.addEventListener('toggle', (e) => {
-    if (e.target.dataset && e.target.dataset.acaoToggle === 'tabela-dezenas') estado.tabelaAberta = e.target.open;
+    const t = e.target.dataset && e.target.dataset.acaoToggle;
+    if (t === 'tabela-dezenas') estado.tabelaAberta = e.target.open;
+    if (t === 'ger-volante') cfgGerador(lot()).volanteAberto = e.target.open;
   }, true);
 
   document.addEventListener('submit', (e) => {
@@ -1054,35 +1175,41 @@
     }
   });
 
-  for (const b of document.querySelectorAll('.aba')) b.addEventListener('click', () => mostrarAba(b.dataset.aba, true));
-  $('#btnAtualizar').addEventListener('click', () => sincronizar(estado.loteria));
-  $('#btnSobre').addEventListener('click', abrirSobre);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#folha').hidden) fecharFolha();
+    else if (estado.tela !== 'inicio') voltarInicio();
+  });
+
+  window.addEventListener('popstate', (e) => {
+    if (!$('#folha').hidden) fecharFolha();
+    ir((e.state && e.state.tela) || 'inicio', false);
+  });
 
   let relogioResize = null;
   window.addEventListener('resize', () => {
     clearTimeout(relogioResize);
-    relogioResize = setTimeout(() => { if (estado.aba === 'estatisticas') desenharGraficos(); }, 150);
+    relogioResize = setTimeout(() => { if (estado.tela === 'estatisticas') desenharGraficos(); }, 150);
   });
 
   /* botão "voltar" do Android (chamado pelo MainActivity): true = tratado aqui */
   window.voltar = function () {
     if (!$('#folha').hidden) { fecharFolha(); return true; }
-    if (estado.aba !== 'resultado') { mostrarAba('resultado', true); return true; }
+    if (estado.tela !== 'inicio') { voltarInicio(); return true; }
     return false;
   };
 
   /* ---------------- início ---------------- */
   async function iniciar() {
-    document.documentElement.dataset.loteria = estado.loteria;
+    try { history.replaceState(null, ''); } catch (e) { /* sem histórico */ }
+    LL.cores.aplicar(lot().cor);
     const migrados = J.migrarAntigos();
-    renderLoterias();
-    mostrarAba(estado.aba);
-    atualizarContador();
+    ir('inicio', false);
     if (migrados) toast(`${F.plural(migrados, 'jogo do app antigo foi trazido', 'jogos do app antigo foram trazidos')} para Meus jogos.`, null, 6000);
     await sincronizar(estado.loteria, true);
     for (const id of LL.ORDEM) if (id !== estado.loteria) await sincronizar(id, true);
   }
 
-  LL.app = { estado, mostrarAba, trocarLoteria, renderAtual, abrirConcurso, toast };
+  LL.app = { estado, ir, trocarLoteria, renderAtual, abrirConcurso, toast };
   iniciar();
 })(window.LL);

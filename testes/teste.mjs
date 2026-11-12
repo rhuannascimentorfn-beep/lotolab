@@ -28,8 +28,8 @@ globalThis.fetch = async (url) => {
   return { ok: true, status: 200, json: async () => corpo };
 };
 
-for (const f of ['dados/sementes.js', 'js/loterias.js', 'js/matematica.js', 'js/dados.js', 'js/analise.js',
-  'js/conferencia.js', 'js/gerador.js', 'js/jogos.js']) {
+for (const f of ['dados/sementes.js', 'js/loterias.js', 'js/matematica.js', 'js/formato.js', 'js/dados.js', 'js/analise.js',
+  'js/conferencia.js', 'js/gerador.js', 'js/jogos.js', 'js/cores.js']) {
   vm.runInThisContext(readFileSync(join(WWW, f), 'utf8').replace(/^window\./m, 'globalThis.'), { filename: f });
 }
 const LL = globalThis.LL;
@@ -272,6 +272,29 @@ secao('sincronização');
   caixaFalsa = () => ({ numero: 5, listaDezenas: ['01'] });
   const r4 = await D.sincronizar('megasena');
   confere(r4.erro, 'resposta estranha da CAIXA é recusada');
+}
+
+/* ---------- 10. cores e formatos da tela ---------- */
+secao('cores e formatos');
+{
+  const { cores: K, fmt: F } = LL;
+  const branco = [255, 255, 255], escuro = [0x17, 0x1A, 0x1D];
+  for (const id of LL.ORDEM) {
+    const j = LL.LOTERIAS[id];
+    const p = K.paletaDe(j.cor);
+    confere(!p.clara, `${j.nome}: cabeçalho de letra branca, como as outras loterias`);
+    confere(K.contraste(K.rgb(p.L.accent), branco) >= 4.5, `${j.nome}: cor de destaque legível no tema claro`);
+    confere(K.contraste(K.rgb(p.E.accent), escuro) >= 4.5, `${j.nome}: cor de destaque legível no tema escuro`);
+    confere(K.contraste(K.rgb(p.L.topo), branco) >= 4.5, `${j.nome}: letra branca legível no cabeçalho (claro)`);
+    confere(K.contraste(K.rgb(p.E.topo), branco) >= 4.5, `${j.nome}: letra branca legível no cabeçalho (escuro)`);
+    confere(K.contraste(K.rgb(p.L.selInk), branco) >= 4.5, `${j.nome}: loteria escolhida legível na pílula branca`);
+  }
+  confere(F.moedaMini(5000000) === 'R$ 5 mi', 'faixa do início: R$ 5 mi');
+  confere(F.moedaMini(5700000) === 'R$ 5,7 mi', 'faixa do início: R$ 5,7 mi');
+  confere(F.moedaMini(20000000) === 'R$ 20 mi', 'faixa do início: R$ 20 mi');
+  confere(F.moedaMini(300000) === 'R$ 300 mil', 'faixa do início: R$ 300 mil');
+  confere(F.moedaMini(1600000000) === 'R$ 1,6 bi', 'faixa do início: R$ 1,6 bi');
+  confere(F.diaCurto('2026-11-12') === 'qui 12/11', 'próximo sorteio: qui 12/11');
 }
 
 console.log(`\n${ok} conferências certas, ${falhas} falhas`);

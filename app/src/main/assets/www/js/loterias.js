@@ -18,11 +18,14 @@
   const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho',
     'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
-  /* faixas: quantidade de acertos que paga, na ordem da CAIXA (faixa 1, 2, 3...).
+  /* cor: a da CAIXA para cada loteria (a Lotomania um pouco mais fechada que o
+     #F78100 oficial, para o cabeçalho levar letra branca como as outras). O app
+     tira dela a paleta inteira (js/cores.js).
+     faixas: quantidade de acertos que paga, na ordem da CAIXA (faixa 1, 2, 3...).
      fixos: prêmios de valor fixo por faixa (os outros dependem da arrecadação). */
   const LOTERIAS = {
     lotofacil: {
-      id: 'lotofacil', nome: 'Lotofácil', slug: 'lotofacil',
+      id: 'lotofacil', nome: 'Lotofácil', slug: 'lotofacil', cor: '#930089',
       min: 1, max: 25, sorteadas: 15, aposta: [15, 20], preco: 3.5,
       faixas: [15, 14, 13, 12, 11],
       fixos: { 11: 7, 12: 14, 13: 35 },
@@ -33,7 +36,7 @@
       descricao: 'Marque de 15 a 20 dezenas entre 25. Sorteio de 15 dezenas; prêmio a partir de 11 acertos.'
     },
     megasena: {
-      id: 'megasena', nome: 'Mega-Sena', slug: 'megasena',
+      id: 'megasena', nome: 'Mega-Sena', slug: 'megasena', cor: '#209869',
       min: 1, max: 60, sorteadas: 6, aposta: [6, 20], preco: 6,
       faixas: [6, 5, 4],
       nomesFaixa: { 6: 'Sena', 5: 'Quina', 4: 'Quadra' },
@@ -43,7 +46,7 @@
       descricao: 'Marque de 6 a 20 dezenas entre 60. Sorteio de 6 dezenas; prêmio a partir de 4 acertos.'
     },
     quina: {
-      id: 'quina', nome: 'Quina', slug: 'quina',
+      id: 'quina', nome: 'Quina', slug: 'quina', cor: '#260085',
       min: 1, max: 80, sorteadas: 5, aposta: [5, 15], preco: 3,
       faixas: [5, 4, 3, 2],
       nomesFaixa: { 5: 'Quina', 4: 'Quadra', 3: 'Terno', 2: 'Duque' },
@@ -53,7 +56,7 @@
       descricao: 'Marque de 5 a 15 dezenas entre 80. Sorteio de 5 dezenas; prêmio a partir de 2 acertos.'
     },
     lotomania: {
-      id: 'lotomania', nome: 'Lotomania', slug: 'lotomania',
+      id: 'lotomania', nome: 'Lotomania', slug: 'lotomania', cor: '#E46F00',
       min: 0, max: 99, sorteadas: 20, aposta: [50, 50], preco: 3,
       faixas: [20, 19, 18, 17, 16, 15, 0],
       fixos: {},
@@ -64,7 +67,7 @@
       descricao: 'Marque 50 dezenas entre 100 (00 a 99). Sorteio de 20 dezenas; prêmio com 15 a 20 acertos ou nenhum.'
     },
     diadesorte: {
-      id: 'diadesorte', nome: 'Dia de Sorte', slug: 'diadesorte',
+      id: 'diadesorte', nome: 'Dia de Sorte', slug: 'diadesorte', cor: '#CB852B',
       min: 1, max: 31, sorteadas: 7, aposta: [7, 15], preco: 2.5,
       faixas: [7, 6, 5, 4],
       fixos: { 4: 5, 5: 25 },

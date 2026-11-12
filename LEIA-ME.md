@@ -10,15 +10,38 @@ app e baixa sozinho os concursos novos da API pública da CAIXA.
   `br.com.lotolab`) e traz para "Meus jogos" as apostas que estavam salvas no aparelho.
 - **Computador:** abra o `LotoLab.html` no Chrome ou no Edge. É o app inteiro num arquivo só.
 
-## As cinco abas
+## A cara do app
 
-| Aba | O que faz |
+Desde a 4.1 o LotoLab segue o mesmo desenho dos outros apps (Oficina Maneger, Loja CarManager):
+cabeçalho em degradê com a marca e uma faixa de números, linha de situação ("Atualizado · hoje às
+19:43"), cartões de menu com ícone, telas internas com barra de título e voltar, seções separadas por
+fio, fontes Barlow / Barlow Condensed / IBM Plex Mono (embutidas em `www/fontes/`, funcionam sem
+internet). No PC o app fica no meio da tela, na largura de um celular.
+
+A cor é a da loteria escolhida (as cores da CAIXA): roxo na Lotofácil, verde na Mega-Sena, azul na
+Quina, laranja na Lotomania, dourado no Dia de Sorte. `js/cores.js` tira dela a paleta inteira com a
+mesma conta do Oficina e da Loja (`paletaDe`), para o tema claro e o escuro, sempre com contraste de
+leitura (há teste para isso). No APK o cabeçalho passa por trás da barra de status do Android.
+
+## As telas
+
+O início mostra a loteria escolhida (troca no próprio cabeçalho), o último concurso, o próximo
+prêmio e o próximo sorteio, e os cartões abaixo. Dentro das telas a loteria troca pelo botão da
+barra de título; a engrenagem do início tem atualizar todas, backup e sobre.
+
+| Tela | O que faz |
 |---|---|
 | Resultado | Último concurso com a premiação por faixa, ganhadores, próximo concurso e estimativa; concursos anteriores (toque num para ver o rateio); tabela de preços e chances. |
 | Estatísticas | Frequência de cada dezena no formato do volante, comparada com o esperado pelo acaso (desvio em σ e teste de uniformidade), atrasos, e a estrutura dos sorteios (pares, soma, repetidas, moldura, primos, sequência) contra a distribuição teórica. |
 | Gerador | Apostas ao acaso com dezenas fixas/excluídas e filtros de formato. Mostra quanto das combinações possíveis e dos sorteios reais os filtros aceitam. |
 | Conferir | Custo e chance de cada faixa para a aposta marcada, acertos no último concurso, retrospecto em todo o histórico contra o esperado, e o formato da aposta. |
 | Meus jogos | Apostas guardadas no aparelho, conferidas sozinhas a cada concurso novo (avisa quando uma é premiada). Backup por texto copiado e colado. |
+
+## O que mudou na 4.1
+
+Só a aparência: a 4.0 tinha ficado com cara de página branca genérica. Agora segue o padrão dos
+outros apps (ver "A cara do app"). Abas viraram tela de início com cartões; o motor, os dados e os
+jogos guardados são os mesmos da 4.0.
 
 ## O que mudou da v3 para a v4
 
@@ -54,12 +77,12 @@ real e pequeno do passado, que não garante nada sobre o próximo sorteio.
 ## Gerar uma versão nova
 
 ```
-node gerar.mjs 4.1 "o que mudou"
+node gerar.mjs 4.2 "o que mudou"
 ```
 
 Atualiza o histórico com a CAIXA, roda os testes (para se algum falhar), monta o `LotoLab.html`,
-compila o APK, guarda `versoes/LotoLab-v4.1.apk` e `.html`, anota no `VERSOES.md` e grava a versão
-no Git com a etiqueta `v4.1`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
+compila o APK, guarda `versoes/LotoLab-v4.2.apk` e `.html`, anota no `VERSOES.md` e grava a versão
+no Git com a etiqueta `v4.2`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
 Gradle), `--sem-git`.
 
 Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4.0` (volte com
@@ -69,11 +92,13 @@ Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4
 
 | Caminho | O que é |
 |---|---|
-| `app/src/main/assets/www/` | O app (HTML, CSS e JS). `js/loterias.js` tem as regras e os preços. |
-| `app/src/main/java/.../MainActivity.java` | A casca Android: serve a página e busca a CAIXA em código nativo. |
+| `app/src/main/assets/www/` | O app (HTML, CSS e JS). `js/loterias.js` tem as regras, os preços e a cor de cada loteria. |
+| `app/src/main/assets/www/js/cores.js` | A paleta de cada loteria (mesma conta do Oficina e da Loja). |
+| `app/src/main/assets/www/fontes/` | Barlow, Barlow Condensed e IBM Plex Mono (só o alfabeto latino). |
+| `app/src/main/java/.../MainActivity.java` | A casca Android: serve a página, busca a CAIXA em código nativo e pinta as barras do sistema. |
 | `ferramentas/atualizar-base.mjs` | Baixa os concursos novos para `ferramentas/base/` e gera `www/dados/sementes.js`. |
-| `testes/teste.mjs` | 220 conferências do motor contra números oficiais (preços, chances, prêmios) e uma CAIXA falsa. |
-| `testes/telas.mjs` | Fotografa todas as telas num Chrome sem janela (celular, PC, claro, escuro) em `testes/fotos/`. |
+| `testes/teste.mjs` | 260 conferências do motor contra números oficiais (preços, chances, prêmios), uma CAIXA falsa e o contraste das cores. |
+| `testes/telas.mjs` | Anda pelo app num Chrome sem janela (cartões, voltar, troca de loteria) e fotografa as telas (celular, PC, claro, escuro) em `testes/fotos/`. |
 | `versoes/` | Todos os APKs e HTMLs gerados; `versoes/legado/` tem o código do app antigo (v2/v3). |
 
 Se a CAIXA reajustar os preços, troque o `preco` da loteria em `js/loterias.js` e rode
