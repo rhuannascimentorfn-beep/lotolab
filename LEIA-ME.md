@@ -1,0 +1,84 @@
+# LotoLab 4
+
+Resultados, estatística, gerador e conferência das loterias da CAIXA: **Lotofácil, Mega-Sena,
+Quina, Lotomania e Dia de Sorte**. Funciona sem internet com o histórico completo que vem dentro do
+app e baixa sozinho os concursos novos da API pública da CAIXA.
+
+## Como usar
+
+- **Celular:** instale o `LotoLab.apk`. Ele entra por cima do LotoLab antigo (mesmo pacote
+  `br.com.lotolab`) e traz para "Meus jogos" as apostas que estavam salvas no aparelho.
+- **Computador:** abra o `LotoLab.html` no Chrome ou no Edge. É o app inteiro num arquivo só.
+
+## As cinco abas
+
+| Aba | O que faz |
+|---|---|
+| Resultado | Último concurso com a premiação por faixa, ganhadores, próximo concurso e estimativa; concursos anteriores (toque num para ver o rateio); tabela de preços e chances. |
+| Estatísticas | Frequência de cada dezena no formato do volante, comparada com o esperado pelo acaso (desvio em σ e teste de uniformidade), atrasos, e a estrutura dos sorteios (pares, soma, repetidas, moldura, primos, sequência) contra a distribuição teórica. |
+| Gerador | Apostas ao acaso com dezenas fixas/excluídas e filtros de formato. Mostra quanto das combinações possíveis e dos sorteios reais os filtros aceitam. |
+| Conferir | Custo e chance de cada faixa para a aposta marcada, acertos no último concurso, retrospecto em todo o histórico contra o esperado, e o formato da aposta. |
+| Meus jogos | Apostas guardadas no aparelho, conferidas sozinhas a cada concurso novo (avisa quando uma é premiada). Backup por texto copiado e colado. |
+
+## O que mudou da v3 para a v4
+
+Saiu (era o que deixava o app inconsistente):
+- login, cadastro, senha, e-mail de recuperação, painel "master" e feed da comunidade — num app de
+  uma pessoa só não serviam para nada; os jogos agora ficam no próprio aparelho;
+- "Palpite da casa" / previsão do próximo concurso — contradizia o próprio aviso do app de que o
+  passado não muda a chance;
+- espiral 3D, fundo de trevos e ferraduras, grupo de WhatsApp;
+- o servidor Node que rodava dentro do WebView (188 KB de `server.js`, o mesmo código copiado seis
+  vezes, uma por loteria) — virou um motor só, para todas as loterias;
+- **Super Sete**: a API da CAIXA para ele responde erro desde setembro de 2026 (o app antigo parou de
+  atualizar em silêncio no concurso 894). Volta se a API voltar.
+
+Entrou:
+- tudo comparado com o acaso: valor esperado, desvio em σ, teste qui-quadrado corrigido para sorteio
+  sem reposição, distribuições teóricas exatas;
+- conferência automática de "Meus jogos" com aviso de prêmio;
+- rateio de qualquer concurso, preços e chances oficiais (conferidos em 12/11/2026);
+- tema escuro automático e versão para computador no mesmo código.
+
+Corrigido nos dados: os meses de sorte dos concursos 1 a 207 do Dia de Sorte (a CAIXA manda como
+número, "2", e o app antigo esperava o nome).
+
+## Um achado nos dados
+
+No histórico completo da Lotofácil as diferenças entre dezenas passam do que o acaso costuma
+produzir (p ≈ 0,0002; a 20 saiu em 62,3% dos concursos, a 16 em 57,2%, contra 60% esperados). Os
+dados foram conferidos com a CAIXA (60 concursos sorteados ao acaso, todos idênticos). O desvio está
+nos concursos 1.901 a 3.827 e não aparece nos últimos 1.000. O app mostra isso como é: um desvio
+real e pequeno do passado, que não garante nada sobre o próximo sorteio.
+
+## Gerar uma versão nova
+
+```
+node gerar.mjs 4.1 "o que mudou"
+```
+
+Atualiza o histórico com a CAIXA, roda os testes (para se algum falhar), monta o `LotoLab.html`,
+compila o APK, guarda `versoes/LotoLab-v4.1.apk` e `.html`, anota no `VERSOES.md` e grava a versão
+no Git com a etiqueta `v4.1`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
+Gradle), `--sem-git`.
+
+Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4.0` (volte com
+`git checkout master`).
+
+## Pastas
+
+| Caminho | O que é |
+|---|---|
+| `app/src/main/assets/www/` | O app (HTML, CSS e JS). `js/loterias.js` tem as regras e os preços. |
+| `app/src/main/java/.../MainActivity.java` | A casca Android: serve a página e busca a CAIXA em código nativo. |
+| `ferramentas/atualizar-base.mjs` | Baixa os concursos novos para `ferramentas/base/` e gera `www/dados/sementes.js`. |
+| `testes/teste.mjs` | 220 conferências do motor contra números oficiais (preços, chances, prêmios) e uma CAIXA falsa. |
+| `testes/telas.mjs` | Fotografa todas as telas num Chrome sem janela (celular, PC, claro, escuro) em `testes/fotos/`. |
+| `versoes/` | Todos os APKs e HTMLs gerados; `versoes/legado/` tem o código do app antigo (v2/v3). |
+
+Se a CAIXA reajustar os preços, troque o `preco` da loteria em `js/loterias.js` e rode
+`node testes/teste.mjs` (os preços oficiais estão no teste: atualize lá também).
+
+O projeto antigo continua intacto em `Documentos\Codex\2026-06-08\quero-criar-um-c-digo-onde`.
+
+Loteria é jogo de azar: nenhuma estatística muda a chance de acerto.

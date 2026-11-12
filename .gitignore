@@ -1,0 +1,17 @@
+# compilação do Android
+.gradle/
+build/
+app/build/
+local.properties
+
+# testes de tela
+testes/.perfil-chrome/
+testes/fotos/
+
+# o que o gerar.mjs produz: fica em versoes/ (e na raiz), fora do Git
+versoes/
+*.apk
+LotoLab.html
+
+Thumbs.db
+desktop.ini
