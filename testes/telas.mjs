@@ -65,7 +65,7 @@ try {
   console.log('status:', await esperarSinc());
   await espera(800);
   await foto('01-celular-inicio-lotofacil', false);
-  confere(await c.js("document.querySelectorAll('#menu .menu-btn').length") === 5, '5 cartões no início');
+  confere(await c.js("document.querySelectorAll('#menu .menu-btn').length") === 6, '6 cartões no início');
   confere(/\d/.test(await c.js("document.querySelector('#strip b').textContent")), 'faixa do início mostra o último concurso');
   confere(await corDestaque() === '#930089', 'Lotofácil pinta o app de roxo');
 
@@ -76,6 +76,12 @@ try {
   await espera(400);
   confere(tratado === true && await telaAtual() === 'inicio', 'voltar do Android leva ao início');
   confere(await c.js('window.voltar()') === false, 'no início o voltar do Android fecha o app');
+
+  await tela('sugestao');
+  await foto('02b-celular-sugestao-lotofacil');
+  confere(await c.js("document.querySelectorAll('#s-sugestao .ficha-top .bola').length") === 15, 'sugestão do dia com 15 dezenas');
+  confere(await c.js("document.querySelectorAll('#s-sugestao .linha').length") === 10, 'placar com os últimos 10 concursos');
+  await clicar('[data-acao="sug-salvar"]');
 
   await tela('estatisticas');
   await foto('03-celular-estatisticas-lotofacil');
@@ -104,7 +110,7 @@ try {
 
   await tela('jogos');
   await foto('08-celular-meus-jogos');
-  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 2, '2 apostas em Meus jogos');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 3, '3 apostas em Meus jogos (sugestão, gerador, conferir)');
 
   await tela('resultado');
   await c.js('LL.app.abrirConcurso(3800)');
@@ -130,6 +136,8 @@ try {
     await foto(`1${i + 2}-celular-resultado-${id}`);
     await tela('estatisticas');
     await foto(`1${i + 2}-celular-estatisticas-${id}`);
+    await tela('sugestao');
+    await foto(`1${i + 2}-celular-sugestao-${id}`);
   }
   confere(await corDestaque() !== '#930089', 'trocar de loteria troca a cor');
   await tela('conferir');
@@ -152,7 +160,7 @@ try {
   await espera(700);
   await tela('jogos');
   await foto('18-celular-jogos-migrados');
-  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 4, 'migrou 2 jogos do app antigo (total 4)');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 5, 'migrou 2 jogos do app antigo (total 5)');
 
   /* ---------- celular, tema escuro ---------- */
   await c.tema(true);

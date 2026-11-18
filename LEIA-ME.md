@@ -31,11 +31,17 @@ barra de título; a engrenagem do início tem atualizar todas, backup e sobre.
 
 | Tela | O que faz |
 |---|---|
+| Sugestão do dia | Uma aposta sugerida para o próximo concurso (na Lotofácil, uma por dia) e o placar das sugestões dos últimos 10 concursos: acertos de cada uma, média, premiadas e melhor, contra o que uma aposta qualquer faria. A sugestão sai do Gerador com os filtros padrão e uma semente fixa pelo número do concurso: é sempre a mesma e fica decidida antes do resultado; a que o app mostrou fica guardada (`js/sugestao.js`). |
 | Resultado | Último concurso com a premiação por faixa, ganhadores, próximo concurso e estimativa; concursos anteriores (toque num para ver o rateio); tabela de preços e chances. |
 | Estatísticas | Frequência de cada dezena no formato do volante, comparada com o esperado pelo acaso (desvio em σ e teste de uniformidade), atrasos, e a estrutura dos sorteios (pares, soma, repetidas, moldura, primos, sequência) contra a distribuição teórica. |
 | Gerador | Apostas ao acaso com dezenas fixas/excluídas e filtros de formato. Mostra quanto das combinações possíveis e dos sorteios reais os filtros aceitam. |
 | Conferir | Custo e chance de cada faixa para a aposta marcada, acertos no último concurso, retrospecto em todo o histórico contra o esperado, e o formato da aposta. |
 | Meus jogos | Apostas guardadas no aparelho, conferidas sozinhas a cada concurso novo (avisa quando uma é premiada). Backup por texto copiado e colado. |
+
+## O que mudou na 4.2
+
+Voltou, a pedido, a sugestão de jogo — agora como "Sugestão do dia" com placar honesto dos últimos
+10 concursos (a média é comparada com a margem normal do acaso, ±2 desvios-padrão).
 
 ## O que mudou na 4.1
 
@@ -77,12 +83,12 @@ real e pequeno do passado, que não garante nada sobre o próximo sorteio.
 ## Gerar uma versão nova
 
 ```
-node gerar.mjs 4.2 "o que mudou"
+node gerar.mjs 4.3 "o que mudou"
 ```
 
 Atualiza o histórico com a CAIXA, roda os testes (para se algum falhar), monta o `LotoLab.html`,
-compila o APK, guarda `versoes/LotoLab-v4.2.apk` e `.html`, anota no `VERSOES.md` e grava a versão
-no Git com a etiqueta `v4.2`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
+compila o APK, guarda `versoes/LotoLab-v4.3.apk` e `.html`, anota no `VERSOES.md` e grava a versão
+no Git com a etiqueta `v4.3`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
 Gradle), `--sem-git`.
 
 Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4.0` (volte com
@@ -97,7 +103,7 @@ Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4
 | `app/src/main/assets/www/fontes/` | Barlow, Barlow Condensed e IBM Plex Mono (só o alfabeto latino). |
 | `app/src/main/java/.../MainActivity.java` | A casca Android: serve a página, busca a CAIXA em código nativo e pinta as barras do sistema. |
 | `ferramentas/atualizar-base.mjs` | Baixa os concursos novos para `ferramentas/base/` e gera `www/dados/sementes.js`. |
-| `testes/teste.mjs` | 260 conferências do motor contra números oficiais (preços, chances, prêmios), uma CAIXA falsa e o contraste das cores. |
+| `testes/teste.mjs` | 291 conferências do motor contra números oficiais (preços, chances, prêmios), uma CAIXA falsa e o contraste das cores. |
 | `testes/telas.mjs` | Anda pelo app num Chrome sem janela (cartões, voltar, troca de loteria) e fotografa as telas (celular, PC, claro, escuro) em `testes/fotos/`. |
 | `versoes/` | Todos os APKs e HTMLs gerados; `versoes/legado/` tem o código do app antigo (v2/v3). |
 

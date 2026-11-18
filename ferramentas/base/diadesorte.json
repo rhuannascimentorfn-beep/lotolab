@@ -1,4 +1,4 @@
-{"jogo":"diadesorte","atualizadoEm":"2026-11-12T22:46:09.198Z","detalhe":{"n":1345,"data":"2026-11-11","d":[6,10,13,17,20,22,29],"mes":1,"ordem":[6,20,22,13,10,17,29],"acumulado":true,"rateio":[{"faixa":1,"desc":"7 acertos","ganhadores":0,"premio":0},{"faixa":2,"desc":"6 acertos","ganhadores":40,"premio":2004.97},{"faixa":3,"desc":"5 acertos","ganhadores":1000,"premio":25},{"faixa":4,"desc":"4 acertos","ganhadores":11130,"premio":5},{"faixa":5,"desc":"Mês da Sorte","ganhadores":24444,"premio":2.5}],"ganhadoresLocais":[],"proximo":{"n":1346,"data":"2026-11-12","estimativa":300000},"arrecadado":934210,"acumuladoProximo":130991.97,"especial":0,"local":"ESPAÇO DA SORTE","cidade":"SÃO PAULO, SP"},"concursos":[
+{"jogo":"diadesorte","atualizadoEm":"2026-11-18T23:32:50.141Z","detalhe":{"n":1350,"data":"2026-11-17","d":[5,6,7,15,22,26,31],"mes":4,"ordem":[5,31,6,15,22,7,26],"acumulado":true,"rateio":[{"faixa":1,"desc":"7 acertos","ganhadores":0,"premio":0},{"faixa":2,"desc":"6 acertos","ganhadores":37,"premio":3258.46},{"faixa":3,"desc":"5 acertos","ganhadores":1489,"premio":25},{"faixa":4,"desc":"4 acertos","ganhadores":20209,"premio":5},{"faixa":5,"desc":"Mês da Sorte","ganhadores":69774,"premio":2.5}],"ganhadoresLocais":[],"proximo":{"n":1351,"data":"2026-11-18","estimativa":1500000},"arrecadado":2025150,"acumuladoProximo":1142508.03,"especial":0,"local":"ESPAÇO DA SORTE","cidade":"SÃO PAULO, SP"},"concursos":[
 {"n":1,"data":"2018-05-19","d":[3,5,8,9,19,21,30],"mes":2},
 {"n":2,"data":"2018-05-22","d":[8,11,12,14,20,21,28],"mes":12},
 {"n":3,"data":"2018-05-24","d":[11,12,21,24,25,28,29],"mes":4},
@@ -1343,5 +1343,10 @@
 {"n":1342,"data":"2026-11-08","d":[6,7,15,17,21,22,28],"mes":1},
 {"n":1343,"data":"2026-11-09","d":[2,7,10,18,19,20,25],"mes":10},
 {"n":1344,"data":"2026-11-10","d":[1,4,8,12,23,25,26],"mes":3},
-{"n":1345,"data":"2026-11-11","d":[6,10,13,17,20,22,29],"mes":1}
+{"n":1345,"data":"2026-11-11","d":[6,10,13,17,20,22,29],"mes":1},
+{"n":1346,"data":"2026-11-12","d":[4,5,6,16,19,27,28],"mes":11},
+{"n":1347,"data":"2026-11-13","d":[2,5,7,9,14,15,25],"mes":4},
+{"n":1348,"data":"2026-11-15","d":[1,2,7,11,18,23,25],"mes":2},
+{"n":1349,"data":"2026-11-16","d":[5,7,8,13,17,22,24],"mes":10},
+{"n":1350,"data":"2026-11-17","d":[5,6,7,15,22,26,31],"mes":4}
 ]}

@@ -8,8 +8,8 @@ android {
         applicationId "br.com.lotolab"   // o mesmo do app antigo: instala por cima e herda os jogos salvos
         minSdk 26
         targetSdk 36
-        versionCode 401                  // gerar.mjs: maior*100 + menor (4.0 = 400; o antigo 3.0 era 3)
-        versionName "4.1"
+        versionCode 402                  // gerar.mjs: maior*100 + menor (4.0 = 400; o antigo 3.0 era 3)
+        versionName "4.2"
     }
     buildTypes {
         release {

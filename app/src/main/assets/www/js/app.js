@@ -9,9 +9,9 @@
  */
 (function (LL) {
   'use strict';
-  const F = LL.fmt, D = LL.dados, A = LL.analise, C = LL.conferencia, G = LL.gerador, J = LL.jogos;
+  const F = LL.fmt, D = LL.dados, A = LL.analise, C = LL.conferencia, G = LL.gerador, J = LL.jogos, S = LL.sugestao;
   const $ = (s, r) => (r || document).querySelector(s);
-  const TELAS = ['inicio', 'resultado', 'estatisticas', 'gerador', 'conferir', 'jogos'];
+  const TELAS = ['inicio', 'resultado', 'sugestao', 'estatisticas', 'gerador', 'conferir', 'jogos'];
   const PERIODOS = [[50, 'Últimos 50'], [100, '100'], [500, '500'], [0, 'Todos']];
 
   /* ícones de traço, no jeito dos outros apps */
@@ -20,6 +20,7 @@
     seta: '<path d="m9 18 6-6-6-6"/>',
     desce: '<path d="m6 9 6 6 6-6"/>',
     resultado: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    sugestao: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
     estatisticas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     gerador: '<path d="M16 4h4v4"/><path d="M4 20 20 4"/><path d="M20 16v4h-4"/><path d="M15 15l5 5"/><path d="M4 4l5 5"/>',
     conferir: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/>',
@@ -179,7 +180,7 @@
   }
 
   function renderAtual() {
-    ({ inicio: renderInicio, resultado: renderResultado, estatisticas: renderEstatisticas, gerador: renderGerador,
+    ({ inicio: renderInicio, resultado: renderResultado, sugestao: renderSugestao, estatisticas: renderEstatisticas, gerador: renderGerador,
       conferir: renderConferir, jogos: renderJogos })[estado.tela]();
   }
 
@@ -234,6 +235,7 @@
     const estadoUlt = det ? (det.acumulado ? ' · acumulou' : ' · saiu a faixa principal') : '';
     $('#menu').innerHTML = [
       menuBtn('resultado', 'Resultado', `Concurso ${F.int(ult.n)} · ${F.diaCurto(ult.data)}${estadoUlt}`, true),
+      menuBtn('sugestao', 'Sugestão do dia', subSugestao(j)),
       menuBtn('estatisticas', 'Estatísticas', `${F.int(h.length)} concursos · mais sorteada: ${dz(mais.dezena)}`),
       menuBtn('gerador', 'Gerador de apostas', `Ao acaso, no formato que você escolher · ${F.moeda(j.preco)}`),
       menuBtn('conferir', 'Conferir aposta', 'Custo, chances e retrospecto da aposta'),
@@ -242,6 +244,66 @@
 
     atualizarConexao();
     $('#versaoApp').textContent = 'versão ' + (window.LOTOLAB_VERSAO || '—');
+  }
+
+  /* ================= SUGESTÃO DO DIA ================= */
+  function subSugestao(j) {
+    const pl = S.placar(j.id, 10);
+    return `Concurso ${F.int(S.proximo(j.id))} · últimos 10: média ${F.dec(pl.media, 1)} acertos`;
+  }
+
+  function dezenasComAcertos(d, acertadas) {
+    const a = new Set(acertadas);
+    return d.map((n) => (a.has(n) ? `<b>${dz(n)}</b>` : dz(n))).join(' ');
+  }
+
+  function renderSugestao() {
+    const j = lot();
+    const n = S.proximo(j.id);
+    const s = S.doConcurso(j.id, n);
+    const det = D.ultimoDetalhe(j.id);
+    const prox = det && det.proximo && det.proximo.n === n ? det.proximo : null;
+    const pl = S.placar(j.id, 10);
+    const b = j.aposta[0];
+
+    const topo = `<div class="ficha-top">
+      <span class="eyebrow">Sugestão para o concurso ${F.int(n)}</span>
+      <div class="nm">${prox && prox.data ? cap(F.dataLonga(prox.data)) : 'Próximo sorteio'}</div>
+      ${s ? `${j.temMes ? `<div class="tg"><span class="badge acc">Mês de Sorte: ${LL.MESES[s.mes] || '—'}</span></div>` : ''}
+      ${bolas(s.dezenas, { tam: j.total > 60 ? 'p' : 'g' })}
+      <div class="acoes-linha">
+        <button type="button" class="btn gho sm" data-acao="sug-copiar">${ico('copiar')}Copiar</button>
+        <button type="button" class="btn gho sm" data-acao="sug-conferir">${ico('conferir')}Conferir</button>
+        <button type="button" class="btn pri sm" data-acao="sug-salvar">${ico('salvar')}Salvar em Meus jogos</button>
+      </div>` : '<p class="texto">Não deu para montar a sugestão agora.</p>'}
+    </div>`;
+
+    const dif = pl.media - pl.esperadoAcertos;
+    const leitura = dif > pl.margem ? 'acima do que o acaso costuma dar' : dif < -pl.margem ? 'abaixo do que o acaso costuma dar' : 'dentro do que o acaso costuma dar';
+    const secPlacar = `<section class="sec">
+      <div class="sec-h"><h2>Como as sugestões se saíram</h2><span class="count">últimos ${pl.linhas.length}</span></div>
+      <div class="sec-b">
+        <div class="hist-strip">
+          <div><b>${F.dec(pl.media, 1)}</b><small>Média de acertos</small></div>
+          <div><b>${F.int(pl.premiadas)}</b><small>${pl.premiadas === 1 ? 'Premiada' : 'Premiadas'}</small></div>
+          <div><b>${F.int(pl.melhor)}</b><small>Melhor</small></div>
+        </div>
+        <p class="nota" style="margin:0">Uma aposta qualquer de ${b} dezenas acerta em média <b>${F.dec(pl.esperadoAcertos, 1)}</b> e seria premiada em ${F.dec(pl.esperadoPremiadas, 1)} de ${pl.linhas.length} concursos. A média das sugestões está <b>${leitura}</b> (±${F.dec(pl.margem, 1)} em ${pl.linhas.length} concursos).</p>
+      </div>
+      ${pl.linhas.map((x) => `<button type="button" class="linha" data-acao="abrir-concurso" data-n="${x.c.n}" aria-label="Concurso ${x.c.n}">
+        <span class="plate">${F.int(x.c.n)}</span>
+        <span class="nm">${cap(F.diaSemana(x.c.data))}, ${F.data(x.c.data)}</span>
+        <span class="badge ${x.r.premiado ? 'ok' : 'mut'}">${x.r.premiado ? ico('ok', 12) : ''}${F.plural(x.r.h, 'acerto', 'acertos')}${x.r.mesAcertou ? ' + mês' : ''}</span>
+        <span class="d2 dezenas-mono">${dezenasComAcertos(x.s.dezenas, x.r.acertadas)}${j.temMes ? ' · ' + (LL.MESES[x.s.mes] || '') : ''}</span>
+        ${x.r.premiado ? `<span class="d2 nota" style="margin:0">${descrevePremios(j, x.r)}</span>` : ''}
+      </button>`).join('')}
+    </section>`;
+
+    const nota = `<div class="legal"><p>A sugestão de cada concurso é sorteada ao acaso, com os filtros padrão do Gerador, a partir de uma semente fixa pelo número do concurso: sai sempre a mesma e fica decidida antes do resultado. Em negrito, as dezenas que saíram.</p>
+      <p>Ficar perto do esperado é o normal. Nenhuma sugestão, filtro ou estatística aumenta a chance de acerto.</p></div>`;
+
+    $('#s-sugestao').innerHTML = appbar('Sugestão do dia', `concurso ${F.int(n)}${prox && prox.data ? ' · ' + F.diaCurto(prox.data) : ''}`) +
+      `<div class="corpo">${topo}${secPlacar}${nota}</div>`;
   }
 
   /* ================= RESULTADO ================= */
@@ -936,7 +998,7 @@
     estado.sinc[id] = { rodando: false, erro: r.erro };
     if (r.novos > 0) avisarPremios(id, antes);
     // concurso novo, ou só o detalhe do último que chegou agora
-    if (id === estado.loteria && (r.novos > 0 || estado.tela === 'inicio' || estado.tela === 'resultado')) renderAtual();
+    if (id === estado.loteria && (r.novos > 0 || ['inicio', 'resultado', 'sugestao'].includes(estado.tela))) renderAtual();
     else if (estado.tela === 'jogos' && r.novos > 0) renderJogos();
     else if (estado.tela === 'inicio') renderInicio();
     if (id === estado.loteria) {
@@ -1079,6 +1141,20 @@
     'conf-salvar': () => {
       const j = lot(), cf = cfgConf(j);
       const r = J.salvar(j.id, cf.aposta, cf.mes, 'conferir');
+      toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
+    },
+    // sugestão do dia
+    'sug-copiar': () => { const j = lot(), x = S.doConcurso(j.id, S.proximo(j.id)); if (x) copiar(textoAposta(j, x.dezenas, x.mes)); },
+    'sug-conferir': () => {
+      const j = lot(), x = S.doConcurso(j.id, S.proximo(j.id));
+      if (!x) return;
+      estado.conf[j.id] = { aposta: x.dezenas.slice(), mes: x.mes || 0 };
+      ir('conferir');
+    },
+    'sug-salvar': () => {
+      const j = lot(), x = S.doConcurso(j.id, S.proximo(j.id));
+      if (!x) return;
+      const r = J.salvar(j.id, x.dezenas, x.mes, 'sugestão do dia');
       toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
     },
     // meus jogos

@@ -29,7 +29,7 @@ globalThis.fetch = async (url) => {
 };
 
 for (const f of ['dados/sementes.js', 'js/loterias.js', 'js/matematica.js', 'js/formato.js', 'js/dados.js', 'js/analise.js',
-  'js/conferencia.js', 'js/gerador.js', 'js/jogos.js', 'js/cores.js']) {
+  'js/conferencia.js', 'js/gerador.js', 'js/jogos.js', 'js/sugestao.js', 'js/cores.js']) {
   vm.runInThisContext(readFileSync(join(WWW, f), 'utf8').replace(/^window\./m, 'globalThis.'), { filename: f });
 }
 const LL = globalThis.LL;
@@ -157,7 +157,9 @@ confere(mesesDS.T > 1300 && mesesDS.linhas.length === 12, 'Dia de Sorte: meses c
 
 /* ---------- 6. conferência ---------- */
 secao('conferência');
-const det = D.ultimoDetalhe('lotofacil');
+// rateio oficial do concurso 3827 (fixo: o "último" muda a cada concurso novo da base)
+const det = { n: 3827, rateio: [{ faixa: 1, ganhadores: 0, premio: 0 }, { faixa: 2, ganhadores: 375, premio: 1159.99 },
+  { faixa: 3, ganhadores: 11279, premio: 35 }, { faixa: 4, ganhadores: 117995, premio: 14 }, { faixa: 5, ganhadores: 497734, premio: 7 }] };
 const cf = C.conferirConcurso(lf, [1, 2, 4, 5, 6, 10, 11, 13, 15, 16, 3, 7, 8, 9, 12].sort((a, b) => a - b), 0, lf3827, det);
 confere(cf.h === 10 && !cf.premiado, '10 acertos não premia');
 const cf11 = C.conferirConcurso(lf, [1, 2, 4, 5, 6, 10, 11, 13, 15, 16, 18, 3, 7, 8, 9].sort((a, b) => a - b), 0, lf3827, det);
@@ -272,6 +274,35 @@ secao('sincronização');
   caixaFalsa = () => ({ numero: 5, listaDezenas: ['01'] });
   const r4 = await D.sincronizar('megasena');
   confere(r4.erro, 'resposta estranha da CAIXA é recusada');
+}
+
+/* ---------- 10. sugestão do dia ---------- */
+secao('sugestão do dia');
+{
+  const S = LL.sugestao;
+  for (const id of LL.ORDEM) {
+    const j = LL.LOTERIAS[id];
+    const n = S.proximo(id);
+    const a = S.doConcurso(id, n);
+    confere(a && !J.validar(j, a.dezenas, a.mes) && a.dezenas.length === j.aposta[0], `${j.nome}: sugestão é uma aposta válida de ${j.aposta[0]} dezenas`);
+    // sem nada guardado, a mesma semente dá a mesma aposta (decidida antes do resultado)
+    const h = D.historico(id);
+    const b = S.calcular(j, n, h[h.length - 1]);
+    confere(a && b && a.dezenas.join() === b.dezenas.join() && a.mes === b.mes, `${j.nome}: sugestão sai sempre a mesma para o concurso`);
+    const outra = S.calcular(j, n + 1, h[h.length - 1]);
+    confere(outra && outra.dezenas.join() !== a.dezenas.join(), `${j.nome}: concurso seguinte, sugestão nova`);
+    const pl = S.placar(id, 10);
+    confere(pl.linhas.length === 10, `${j.nome}: placar dos últimos 10 concursos`);
+    confere(pl.linhas.every((x) => x.r.h === x.s.dezenas.filter((d) => x.c.d.includes(d)).length), `${j.nome}: acertos do placar conferem com o resultado`);
+    perto(pl.esperadoAcertos, j.aposta[0] * j.sorteadas / j.total, 1e-9, `${j.nome}: acertos esperados pelo acaso`);
+  }
+  // a guardada não muda mesmo que a regra mude
+  const n = S.proximo('lotofacil');
+  const todas = D.guarda.ler('sugestoes', {});
+  const fixa = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+  todas.lotofacil[n] = { dezenas: fixa, mes: 0 };
+  D.guarda.gravar('sugestoes', todas);
+  confere(S.doConcurso('lotofacil', n).dezenas.join() === fixa.join(), 'sugestão já mostrada fica guardada como estava');
 }
 
 /* ---------- 10. cores e formatos da tela ---------- */

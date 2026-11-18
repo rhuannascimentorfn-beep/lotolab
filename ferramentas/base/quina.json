@@ -1,4 +1,4 @@
-{"jogo":"quina","atualizadoEm":"2026-11-12T22:46:09.041Z","detalhe":{"n":7165,"data":"2026-11-11","d":[47,57,58,74,77],"mes":0,"ordem":[77,57,58,74,47],"acumulado":true,"rateio":[{"faixa":1,"desc":"5 acertos","ganhadores":0,"premio":0},{"faixa":2,"desc":"4 acertos","ganhadores":49,"premio":9218.54},{"faixa":3,"desc":"3 acertos","ganhadores":3394,"premio":126.75},{"faixa":4,"desc":"2 acertos","ganhadores":83127,"premio":5.17}],"ganhadoresLocais":[],"proximo":{"n":7166,"data":"2026-11-12","estimativa":10000000},"arrecadado":9824121,"acumuladoProximo":8771213.23,"especial":54744818.57,"local":"ESPAÇO DA SORTE","cidade":"SÃO PAULO, SP"},"concursos":[
+{"jogo":"quina","atualizadoEm":"2026-11-18T23:32:50.010Z","detalhe":{"n":7170,"data":"2026-11-17","d":[3,7,11,19,53],"mes":0,"ordem":[53,19,11,7,3],"acumulado":false,"rateio":[{"faixa":1,"desc":"5 acertos","ganhadores":1,"premio":14511338.5},{"faixa":2,"desc":"4 acertos","ganhadores":228,"premio":2220.5},{"faixa":3,"desc":"3 acertos","ganhadores":10665,"premio":45.21},{"faixa":4,"desc":"2 acertos","ganhadores":164957,"premio":2.92}],"ganhadoresLocais":[{"cidade":"SAO JOSE DE RIBAMAR","uf":"MA","qtd":1}],"proximo":{"n":7171,"data":"2026-11-18","estimativa":600000},"arrecadado":11010861,"acumuladoProximo":0,"especial":57204872.34,"local":"ESPAÇO DA SORTE","cidade":"SÃO PAULO, SP"},"concursos":[
 {"n":1,"data":"1994-03-13","d":[25,45,60,76,79]},
 {"n":2,"data":"1994-03-17","d":[13,30,58,63,64]},
 {"n":3,"data":"1994-03-20","d":[5,15,32,33,48]},
@@ -7163,5 +7163,10 @@
 {"n":7162,"data":"2026-11-08","d":[9,29,46,57,66]},
 {"n":7163,"data":"2026-11-09","d":[30,47,50,55,61]},
 {"n":7164,"data":"2026-11-10","d":[26,30,50,62,65]},
-{"n":7165,"data":"2026-11-11","d":[47,57,58,74,77]}
+{"n":7165,"data":"2026-11-11","d":[47,57,58,74,77]},
+{"n":7166,"data":"2026-11-12","d":[19,31,61,67,69]},
+{"n":7167,"data":"2026-11-13","d":[5,9,25,39,69]},
+{"n":7168,"data":"2026-11-15","d":[17,20,26,28,61]},
+{"n":7169,"data":"2026-11-16","d":[35,41,44,59,80]},
+{"n":7170,"data":"2026-11-17","d":[3,7,11,19,53]}
 ]}
