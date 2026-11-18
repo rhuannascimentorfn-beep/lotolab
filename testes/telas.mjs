@@ -35,12 +35,13 @@ const clicar = (sel) => c.js(`(function(){var e=document.querySelector(${JSON.st
 const telaAtual = () => c.js("LL.app.estado.tela");
 /* anda como a pessoa: volta ao início pela seta e toca no cartão */
 const tela = async (t) => {
-  if (await telaAtual() !== 'inicio') { await clicar('.tela:not([hidden]) .appbar .back'); await espera(350); }
+  for (let i = 0; i < 3 && await telaAtual() !== 'inicio'; i++) { await clicar('.tela:not([hidden]) .appbar .back'); await espera(350); }
   if (t !== 'inicio') { await clicar(`.menu-btn[data-tela="${t}"]`); await espera(400); }
 };
 /* no início troca pelo cabeçalho; nas telas, pela folha da barra de título */
 const loteria = async (id) => {
   if (await telaAtual() === 'inicio') await clicar(`#loterias [data-id="${id}"]`);
+  else if (await c.js("!!document.querySelector('.tela:not([hidden]) .seg-lot')")) await clicar(`.tela:not([hidden]) .seg-lot [data-id="${id}"]`);
   else { await clicar('.tela:not([hidden]) .lot-chip'); await espera(200); await clicar(`#folhaCorpo .opt[data-id="${id}"]`); }
   await espera(450);
 };
@@ -65,7 +66,8 @@ try {
   console.log('status:', await esperarSinc());
   await espera(800);
   await foto('01-celular-inicio-lotofacil', false);
-  confere(await c.js("document.querySelectorAll('#menu .menu-btn').length") === 6, '6 cartões no início');
+  confere(await c.js("document.querySelectorAll('#menu .menu-btn').length") === 5, '5 cartões no início (sem Conferir aposta)');
+  confere(!(await c.js("!!document.querySelector('#menu [data-tela=\"conferir\"]')")), 'Conferir aposta saiu do início');
   confere(/\d/.test(await c.js("document.querySelector('#strip b').textContent")), 'faixa do início mostra o último concurso');
   confere(await corDestaque() === '#930089', 'Lotofácil pinta o app de roxo');
 
@@ -82,6 +84,11 @@ try {
   confere(await c.js("document.querySelectorAll('#s-sugestao .ficha-top .bola').length") === 15, 'sugestão do dia com 15 dezenas');
   confere(await c.js("document.querySelectorAll('#s-sugestao .linha').length") === 10, 'placar com os últimos 10 concursos');
   await clicar('[data-acao="sug-salvar"]');
+  confere(await c.js("document.querySelectorAll('#s-sugestao .seg-lot button').length") === 5, 'sugestão tem os botões das 5 loterias');
+  await loteria('quina');
+  confere(await c.js("LL.app.estado.loteria") === 'quina' && await c.js("document.querySelectorAll('#s-sugestao .ficha-top .bola').length") === 5, 'troca de loteria dentro da sugestão');
+  await foto('02c-celular-sugestao-quina', false);
+  await loteria('lotofacil');
 
   await tela('estatisticas');
   await foto('03-celular-estatisticas-lotofacil');
@@ -101,16 +108,20 @@ try {
   await foto('06b-celular-gerador-fim', false);
   confere(await c.js(`(function(){var b=document.querySelector('#s-gerador .bar').getBoundingClientRect();
     var n=document.querySelector('#apostasGeradas .nota').getBoundingClientRect();return n.bottom<=b.top+1})()`), 'barra de baixo não cobre o fim da tela');
+  confere(!(await c.js("!!document.querySelector('[data-acao=\"ger-conferir\"]')")), 'gerador sem botão de conferir');
   await clicar('[data-acao="ger-salvar"][data-i="0"]');
-  await clicar('[data-acao="ger-conferir"][data-i="1"]');
-  await espera(400);
-  await foto('07-celular-conferir-aposta-gerada');
-  confere(/Retrospecto/i.test(await c.js("document.getElementById('s-conferir').textContent")), 'conferir mostra retrospecto');
-  await clicar('[data-acao="conf-salvar"]');
+  await clicar('[data-acao="ger-salvar"][data-i="1"]');
 
   await tela('jogos');
   await foto('08-celular-meus-jogos');
-  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 3, '3 apostas em Meus jogos (sugestão, gerador, conferir)');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 3, '3 apostas em Meus jogos (sugestão e 2 do gerador)');
+  await clicar('#s-jogos [data-acao="jogo-conferir"]');
+  await espera(400);
+  await foto('07-celular-detalhes-aposta');
+  confere(/Retrospecto/i.test(await c.js("document.getElementById('s-conferir').textContent")), 'detalhes da aposta mostram o retrospecto');
+  await clicar('#s-conferir .appbar .back');
+  await espera(400);
+  confere(await telaAtual() === 'jogos', 'voltar dos detalhes leva a Meus jogos');
 
   await tela('resultado');
   await c.js('LL.app.abrirConcurso(3800)');
@@ -140,13 +151,9 @@ try {
     await foto(`1${i + 2}-celular-sugestao-${id}`);
   }
   confere(await corDestaque() !== '#930089', 'trocar de loteria troca a cor');
-  await tela('conferir');
-  await clicar('[data-acao="conf-completar"]');
-  await espera(250);
-  await foto('16-celular-conferir-diadesorte');
+  await tela('gerador');
   await loteria('lotomania');          // pela folha da barra de título
   confere(await c.js("LL.app.estado.loteria") === 'lotomania', 'troca pela barra de título');
-  await tela('gerador');
   await clicar('[data-acao="gerar"]');
   await espera(700);
   await foto('17-celular-gerador-lotomania');
@@ -161,6 +168,24 @@ try {
   await tela('jogos');
   await foto('18-celular-jogos-migrados');
   confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 5, 'migrou 2 jogos do app antigo (total 5)');
+
+  /* ---------- prêmio: "Parabéns, você ganhou!" ---------- */
+  await c.js(`(function(){var D=LL.dados,h=D.historico('lotofacil'),u=h[h.length-1],p=h[h.length-2];
+    var fora=[];for(var x=1;x<=25&&fora.length<4;x++)if(u.d.indexOf(x)<0)fora.push(x);
+    var d=u.d.slice(0,11).concat(fora).sort(function(a,b){return a-b});
+    var l=D.guarda.ler('jogos',[]);l.push({id:'teste-premio',jogo:'lotofacil',dezenas:d,mes:0,desde:u.n,criadoEm:p.data+'T12:00:00Z',origem:'teste'});
+    D.guarda.gravar('jogos',l);D.guarda.gravar('comemorados',[]);return true})()`);
+  await c.ir(URL);
+  for (let i = 0; i < 40 && !(await c.js("!!document.querySelector('.festa')")); i++) await espera(250);
+  await espera(1900);
+  await foto('19-celular-parabens', false);
+  confere(await c.js("!!document.querySelector('.festa')"), 'aposta premiada abre o Parabéns ao abrir o app');
+  confere(/11 acertos/.test(await c.js("(document.querySelector('.festa')||{}).textContent||''")), 'Parabéns mostra os 11 acertos');
+  confere(await c.js('window.voltar()') === true && !(await c.js("!!document.querySelector('.festa')")), 'voltar do Android fecha o Parabéns');
+  await c.ir(URL);
+  await espera(2500);
+  confere(!(await c.js("!!document.querySelector('.festa')")), 'o mesmo prêmio não comemora duas vezes');
+  await c.js(`(function(){var D=LL.dados;D.guarda.gravar('jogos',D.guarda.ler('jogos',[]).filter(function(g){return g.id!=='teste-premio'}));return true})()`);
 
   /* ---------- celular, tema escuro ---------- */
   await c.tema(true);

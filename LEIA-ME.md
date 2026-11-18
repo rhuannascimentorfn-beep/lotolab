@@ -35,8 +35,18 @@ barra de título; a engrenagem do início tem atualizar todas, backup e sobre.
 | Resultado | Último concurso com a premiação por faixa, ganhadores, próximo concurso e estimativa; concursos anteriores (toque num para ver o rateio); tabela de preços e chances. |
 | Estatísticas | Frequência de cada dezena no formato do volante, comparada com o esperado pelo acaso (desvio em σ e teste de uniformidade), atrasos, e a estrutura dos sorteios (pares, soma, repetidas, moldura, primos, sequência) contra a distribuição teórica. |
 | Gerador | Apostas ao acaso com dezenas fixas/excluídas e filtros de formato. Mostra quanto das combinações possíveis e dos sorteios reais os filtros aceitam. |
-| Conferir | Custo e chance de cada faixa para a aposta marcada, acertos no último concurso, retrospecto em todo o histórico contra o esperado, e o formato da aposta. |
-| Meus jogos | Apostas guardadas no aparelho, conferidas sozinhas a cada concurso novo (avisa quando uma é premiada). Backup por texto copiado e colado. |
+| Meus jogos | Apostas guardadas no aparelho, conferidas sozinhas a cada concurso novo. O ✓ de cada aposta abre os **Detalhes da aposta**: custo, chance de cada faixa, acertos no último concurso, retrospecto em todo o histórico e o formato. Backup por texto copiado e colado. |
+
+**Parabéns, você ganhou!** Ao abrir o app (e a cada concurso novo que chega), as apostas de Meus jogos
+são conferidas nos sorteios dos últimos 7 dias. Prêmio novo abre uma tela de comemoração com confete,
+troféu e o valor subindo até o prêmio (valor do rateio da CAIXA quando dá para buscar). Cada prêmio é
+comemorado uma vez só.
+
+## O que mudou na 4.3
+
+- Sugestão do dia com os botões das 5 loterias dentro da própria tela.
+- "Conferir aposta" saiu do início, do Gerador e da Sugestão: a conferência fica em Meus jogos.
+- Tela de "Parabéns, você ganhou!" quando uma aposta salva é premiada.
 
 ## O que mudou na 4.2
 
@@ -83,12 +93,12 @@ real e pequeno do passado, que não garante nada sobre o próximo sorteio.
 ## Gerar uma versão nova
 
 ```
-node gerar.mjs 4.3 "o que mudou"
+node gerar.mjs 4.4 "o que mudou"
 ```
 
 Atualiza o histórico com a CAIXA, roda os testes (para se algum falhar), monta o `LotoLab.html`,
-compila o APK, guarda `versoes/LotoLab-v4.3.apk` e `.html`, anota no `VERSOES.md` e grava a versão
-no Git com a etiqueta `v4.3`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
+compila o APK, guarda `versoes/LotoLab-v4.4.apk` e `.html`, anota no `VERSOES.md` e grava a versão
+no Git com a etiqueta `v4.4`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
 Gradle), `--sem-git`.
 
 Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4.0` (volte com

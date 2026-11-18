@@ -168,7 +168,7 @@
     // o "voltar" do navegador (e do Android) volta para o início
     if (empilhar !== false && tela !== 'inicio') {
       try {
-        if (antes === 'inicio') history.pushState({ tela }, '');
+        if (antes === 'inicio' || (antes === 'jogos' && tela === 'conferir')) history.pushState({ tela }, '');
         else history.replaceState({ tela }, '');
       } catch (e) { /* sem histórico: o botão de voltar da barra resolve */ }
     }
@@ -238,7 +238,6 @@
       menuBtn('sugestao', 'Sugestão do dia', subSugestao(j)),
       menuBtn('estatisticas', 'Estatísticas', `${F.int(h.length)} concursos · mais sorteada: ${dz(mais.dezena)}`),
       menuBtn('gerador', 'Gerador de apostas', `Ao acaso, no formato que você escolher · ${F.moeda(j.preco)}`),
-      menuBtn('conferir', 'Conferir aposta', 'Custo, chances e retrospecto da aposta'),
       menuBtn('jogos', 'Meus jogos', meus.length ? `${F.plural(meus.length, 'aposta guardada', 'apostas guardadas')} · conferidas sozinhas` : 'Guarde apostas e o app confere sozinho', alerta)
     ].join('');
 
@@ -273,7 +272,6 @@
       ${bolas(s.dezenas, { tam: j.total > 60 ? 'p' : 'g' })}
       <div class="acoes-linha">
         <button type="button" class="btn gho sm" data-acao="sug-copiar">${ico('copiar')}Copiar</button>
-        <button type="button" class="btn gho sm" data-acao="sug-conferir">${ico('conferir')}Conferir</button>
         <button type="button" class="btn pri sm" data-acao="sug-salvar">${ico('salvar')}Salvar em Meus jogos</button>
       </div>` : '<p class="texto">Não deu para montar a sugestão agora.</p>'}
     </div>`;
@@ -302,8 +300,11 @@
     const nota = `<div class="legal"><p>A sugestão de cada concurso é sorteada ao acaso, com os filtros padrão do Gerador, a partir de uma semente fixa pelo número do concurso: sai sempre a mesma e fica decidida antes do resultado. Em negrito, as dezenas que saíram.</p>
       <p>Ficar perto do esperado é o normal. Nenhuma sugestão, filtro ou estatística aumenta a chance de acerto.</p></div>`;
 
-    $('#s-sugestao').innerHTML = appbar('Sugestão do dia', `concurso ${F.int(n)}${prox && prox.data ? ' · ' + F.diaCurto(prox.data) : ''}`) +
-      `<div class="corpo">${topo}${secPlacar}${nota}</div>`;
+    const segLot = `<div class="seg-lot" role="group" aria-label="Loteria">${LL.ORDEM.map((id) =>
+      `<button type="button" data-acao="loteria" data-id="${id}" aria-pressed="${id === estado.loteria}"><i style="background:${LL.LOTERIAS[id].cor}"></i>${LL.LOTERIAS[id].nome}</button>`).join('')}</div>`;
+
+    $('#s-sugestao').innerHTML = appbar('Sugestão do dia', `concurso ${F.int(n)}${prox && prox.data ? ' · ' + F.diaCurto(prox.data) : ''}`, '') +
+      `<div class="corpo">${segLot}${topo}${secPlacar}${nota}</div>`;
   }
 
   /* ================= RESULTADO ================= */
@@ -682,7 +683,6 @@
             return `<div class="aposta">
               <div class="aposta-cab"><b>Aposta ${i + 1}${j.temMes ? ' · ' + LL.MESES[x.mes] : ''}</b>
                 <button type="button" class="icob-sm" data-acao="ger-copiar" data-i="${i}" title="Copiar" aria-label="Copiar aposta ${i + 1}">${ico('copiar')}</button>
-                <button type="button" class="icob-sm" data-acao="ger-conferir" data-i="${i}" title="Conferir" aria-label="Conferir aposta ${i + 1}">${ico('conferir')}</button>
                 <button type="button" class="icob-sm" data-acao="ger-salvar" data-i="${i}" title="Salvar em Meus jogos" aria-label="Salvar aposta ${i + 1}">${ico('salvar')}</button>
               </div>
               ${bolas(x.dezenas, { tam: j.total > 60 ? 'p' : '' })}
@@ -748,6 +748,8 @@
       </div>
     </section>`;
 
+    const chaveAposta = cf.aposta.join('-') + ':' + (j.temMes ? cf.mes : 0);
+    const jaSalva = J.listar().some((g) => g.jogo === j.id && g.dezenas.join('-') + ':' + (g.mes || 0) === chaveAposta);
     let falta = '';
     if (!valido) {
       falta = n < j.aposta[0] ? `marque mais ${j.aposta[0] - n} ${j.aposta[0] - n === 1 ? 'dezena' : 'dezenas'}`
@@ -756,11 +758,11 @@
     const barra = `<div class="bar">
       <div class="amt"><small>${valido ? `${n} dezenas · ${F.plural(C.apostasSimples(j, n), 'aposta simples', 'apostas simples')}` : falta}</small><b>${valido ? F.moeda(C.custo(j, n)) : '—'}</b></div>
       <button type="button" class="btn gho" data-acao="conf-copiar" ${valido ? '' : 'disabled'}>${ico('copiar')}Copiar</button>
-      <button type="button" class="btn pri" data-acao="conf-salvar" ${valido ? '' : 'disabled'}>${ico('salvar')}Salvar</button>
+      ${jaSalva ? `<span class="badge ok">${ico('ok', 12)}Em Meus jogos</span>` : `<button type="button" class="btn pri" data-acao="conf-salvar" ${valido ? '' : 'disabled'}>${ico('salvar')}Salvar</button>`}
     </div>`;
 
     if (!valido) {
-      $('#s-conferir').innerHTML = appbar('Conferir', `marque ${faixaTxt} dezenas`) +
+      $('#s-conferir').innerHTML = appbar('Detalhes da aposta', `marque ${faixaTxt} dezenas`) +
         `<div class="corpo">${secAposta}<div class="nada"><span class="mark">${ico('conferir', 26)}</span><b>${cap(falta)}</b>
           <p>Com a aposta completa aparecem o custo, as chances e como ela teria se saído em todos os ${F.int(h.length)} concursos.</p></div></div>${barra}`;
       return;
@@ -825,7 +827,7 @@
       </div>
     </section>`;
 
-    $('#s-conferir').innerHTML = appbar('Conferir', `${n} dezenas · ${F.moeda(C.custo(j, n))}`) +
+    $('#s-conferir').innerHTML = appbar('Detalhes da aposta', `${n} dezenas · ${F.moeda(C.custo(j, n))}`) +
       `<div class="corpo">${secAposta}${secCusto}${secUltimo}${secRetro}${secFormato}</div>${barra}`;
   }
 
@@ -878,7 +880,7 @@
         ${texto}${dts}
         <div class="rodape-jogo">
           <span class="quando">Salva em ${F.data(g.criadoEm.slice(0, 10))}${g.origem ? ' · ' + F.esc(g.origem) : ''}</span>
-          <button type="button" class="icob-sm" data-acao="jogo-conferir" data-id="${g.id}" title="Conferir em detalhe" aria-label="Conferir">${ico('conferir')}</button>
+          <button type="button" class="icob-sm" data-acao="jogo-conferir" data-id="${g.id}" title="Ver detalhes" aria-label="Ver detalhes da aposta">${ico('conferir')}</button>
           <button type="button" class="icob-sm" data-acao="jogo-copiar" data-id="${g.id}" title="Copiar" aria-label="Copiar">${ico('copiar')}</button>
           <button type="button" class="icob-sm" data-acao="jogo-excluir" data-id="${g.id}" title="Excluir" aria-label="Excluir">${ico('excluir')}</button>
         </div>
@@ -996,7 +998,7 @@
       if (id === estado.loteria) atualizarConexao();
     });
     estado.sinc[id] = { rodando: false, erro: r.erro };
-    if (r.novos > 0) avisarPremios(id, antes);
+    if (r.novos > 0) verificarPremios();
     // concurso novo, ou só o detalhe do último que chegou agora
     if (id === estado.loteria && (r.novos > 0 || ['inicio', 'resultado', 'sugestao'].includes(estado.tela))) renderAtual();
     else if (estado.tela === 'jogos' && r.novos > 0) renderJogos();
@@ -1010,27 +1012,162 @@
     return r;
   }
 
-  function avisarPremios(id, antes) {
-    const j = LL.LOTERIAS[id];
-    const h = D.historico(id);
-    const det = D.ultimoDetalhe(id);
-    const ganhos = [];
-    for (const g of J.listar().filter((x) => x.jogo === id)) {
-      const ini = J.inicio(g);
-      for (const c of h.slice(Math.max(antes, ini - 1) - h[0].n + 1)) {
-        if (c.n < ini) continue;
-        const r = C.conferirConcurso(j, g.dezenas, g.mes, c, det && det.n === c.n ? det : null);
-        if (r.premiado) ganhos.push({ c, r });
+  /* ---------------- prêmio: "Parabéns, você ganhou!" ----------------
+     Ao abrir o app (e a cada concurso novo que chega) confere as apostas de Meus
+     jogos nos sorteios dos últimos 7 dias. Prêmio que ainda não foi comemorado
+     abre a festa; cada um é comemorado uma vez só (guardado em "comemorados"). */
+  const DIAS_FESTA = 7;
+  let verificando = false, verificarDeNovo = false;
+  async function verificarPremios() {
+    if (verificando) { verificarDeNovo = true; return; }
+    verificando = true;
+    try {
+      const comemorados = new Set(D.guarda.ler('comemorados', []) || []);
+      const limite = new Date(Date.now() - DIAS_FESTA * 864e5).toISOString().slice(0, 10);
+      const ganhos = [];
+      for (const g of J.listar()) {
+        const j = LL.LOTERIAS[g.jogo];
+        const h = D.historico(g.jogo);
+        const ini = J.inicio(g);
+        for (let i = h.length - 1; i >= 0 && h[i].data >= limite && h[i].n >= ini; i--) {
+          const c = h[i];
+          const chave = g.id + ':' + c.n;
+          if (comemorados.has(chave)) continue;
+          const r = C.conferirConcurso(j, g.dezenas, g.mes, c, D.detalheGuardado(g.jogo, c.n));
+          if (r.premiado) ganhos.push({ g, j, c, r, chave });
+        }
       }
+      if (!ganhos.length) return;
+      // o valor certo do prêmio vem do rateio do concurso: busca na CAIXA se ainda não tem
+      for (const x of ganhos) {
+        if (x.r.totalExato && x.r.total) continue;
+        try {
+          const d = await D.detalhe(x.g.jogo, x.c.n);
+          if (d) x.r = C.conferirConcurso(x.j, x.g.dezenas, x.g.mes, x.c, d);
+        } catch (e) { /* sem internet: mostra o que dá */ }
+      }
+      for (const x of ganhos) comemorados.add(x.chave);
+      D.guarda.gravar('comemorados', Array.from(comemorados).slice(-300));
+      estado.novidades += ganhos.length;
+      D.guarda.gravar('novidades', estado.novidades);
+      if (estado.tela === 'inicio') renderInicio();
+      festa(ganhos);
+    } finally {
+      verificando = false;
+      if (verificarDeNovo) { verificarDeNovo = false; verificarPremios(); }
     }
-    if (!ganhos.length) return;
-    estado.novidades += ganhos.length;
-    D.guarda.gravar('novidades', estado.novidades);
-    const x = ganhos[ganhos.length - 1];
-    toast(ganhos.length === 1
-      ? `Prêmio: sua aposta da ${j.nome} fez ${x.r.h} acertos no concurso ${F.int(x.c.n)}.`
-      : `${ganhos.length} prêmios nas suas apostas da ${j.nome}. Veja em Meus jogos.`,
-      { rotulo: 'Ver', fn: () => ir('jogos') }, 8000);
+  }
+
+  let festaAtual = null;
+  function valorPremio(lista) {
+    const total = lista.reduce((t, x) => t + (x.r.total || 0), 0);
+    const exato = lista.every((x) => x.r.totalExato);
+    return { total, exato };
+  }
+
+  function festa(novos) {
+    const lista = (festaAtual ? festaAtual.lista : []).concat(novos);
+    fecharFesta();
+    const v = valorPremio(lista);
+    const pal = LL.cores.paletaDe(lista[0].j.cor);
+    const el = document.createElement('div');
+    el.className = 'festa';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'festaTitulo');
+    el.innerHTML = `<canvas class="confete" aria-hidden="true"></canvas>
+      <div class="festa-card" style="--festa-grad:${pal.L.cta}">
+        <div class="festa-topo">
+          <div class="raios" aria-hidden="true"></div>
+          <div class="trofeu"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+          <small>${lista.length > 1 ? F.plural(lista.length, 'aposta premiada', 'apostas premiadas') : `${F.esc(lista[0].j.nome)} · concurso ${F.int(lista[0].c.n)}`}</small>
+          <h2 id="festaTitulo">Parabéns,<br>você ganhou!</h2>
+          <div class="valor" data-total="${v.total}">${v.total ? (v.exato ? '' : 'a partir de ') + F.moeda(v.total) : 'valor a confirmar na CAIXA'}</div>
+        </div>
+        <div class="festa-lista">${lista.map((x) => {
+          const p = LL.cores.paletaDe(x.j.cor);
+          return `<div class="festa-item" style="--acc-l:${p.L.accent};--acc-e:${p.E.accent}">
+            <div class="jogo-cab"><span class="tit"><span class="pt" style="background:${x.j.cor}"></span>${x.j.nome} · concurso ${F.int(x.c.n)}</span><span class="badge ok">${F.plural(x.r.h, 'acerto', 'acertos')}${x.r.mesAcertou ? ' + mês' : ''}</span></div>
+            ${bolas(x.g.dezenas, { tam: 'p', acertos: x.r.acertadas })}
+            <p class="nota" style="margin:0">${cap(descrevePremios(x.j, x.r))} · sorteio de ${F.data(x.c.data)}</p>
+          </div>`;
+        }).join('')}</div>
+        <div class="festa-acoes">
+          <button type="button" class="btn gho" data-acao="festa-fechar">Fechar</button>
+          <button type="button" class="btn pri" data-acao="festa-ver" style="background:${pal.L.cta}">Ver em Meus jogos</button>
+        </div>
+        <p class="festa-aviso">Confira o bilhete na lotérica ou no app da CAIXA antes de comemorar de vez: o prêmio é pago só com o comprovante da aposta.</p>
+      </div>`;
+    document.body.appendChild(el);
+    document.body.style.overflow = 'hidden';
+    festaAtual = { el, lista, parar: confete(el.querySelector('canvas'), [...new Set(lista.map((x) => x.j.cor))]) };
+    contarValor(el.querySelector('.valor'), v);
+  }
+
+  function fecharFesta() {
+    if (!festaAtual) return;
+    if (festaAtual.parar) festaAtual.parar();
+    festaAtual.el.remove();
+    festaAtual = null;
+    if ($('#folha').hidden) document.body.style.overflow = '';
+  }
+
+  const semMovimento = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* o valor sobe de zero até o prêmio */
+  function contarValor(el, v) {
+    if (!v.total || semMovimento()) return;
+    const prefixo = v.exato ? '' : 'a partir de ';
+    const t0 = performance.now(), dur = 1400;
+    const passo = (t) => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (t - t0 - 350) / dur);
+      const x = k <= 0 ? 0 : 1 - Math.pow(1 - k, 3);
+      el.textContent = prefixo + F.moeda(v.total * x);
+      if (k < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+
+  /* chuva de confete em canvas, nas cores da loteria + dourado e branco */
+  function confete(canvas, cores) {
+    if (semMovimento() || !canvas.getContext) return null;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let W = 0, H = 0;
+    const medir = () => { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    medir();
+    const paleta = cores.concat(['#FFD54A', '#FFC107', '#FFFFFF', '#FF6F91', '#4FC3F7']);
+    const pecas = [];
+    const rajada = (q) => {
+      for (let i = 0; i < q; i++) {
+        pecas.push({
+          x: W * (0.15 + Math.random() * 0.7), y: H * (0.28 + Math.random() * 0.1),
+          vx: (Math.random() - 0.5) * 10, vy: -4 - Math.random() * 10,
+          w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 0.35,
+          cor: paleta[Math.floor(Math.random() * paleta.length)], circ: Math.random() < 0.3
+        });
+      }
+    };
+    rajada(150);
+    const tempos = [setTimeout(() => rajada(110), 650), setTimeout(() => rajada(90), 1500), setTimeout(() => rajada(70), 2600)];
+    let vivo = true, fim = performance.now() + 7000;
+    const quadro = (t) => {
+      if (!vivo) return;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of pecas) {
+        p.vx *= 0.99; p.vy = Math.min(p.vy + 0.22, 6); p.x += p.vx + Math.sin((t / 300) + p.a) * 0.6; p.y += p.vy; p.a += p.va;
+        if (p.y > H + 20) continue;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.cor;
+        if (p.circ) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, 6.3); ctx.fill(); }
+        else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.a)));
+        ctx.restore();
+      }
+      if (t < fim || pecas.some((p) => p.y < H + 20)) requestAnimationFrame(quadro);
+    };
+    window.addEventListener('resize', medir);
+    requestAnimationFrame(quadro);
+    return () => { vivo = false; tempos.forEach(clearTimeout); window.removeEventListener('resize', medir); };
   }
 
   async function atualizarTodas() {
@@ -1113,11 +1250,6 @@
       for (const x of cfgGerador(j).resultado.jogos) { const r = J.salvar(j.id, x.dezenas, x.mes, 'gerador'); if (r.ok) ok++; else if (r.repetido) rep++; }
       toast(ok ? `${F.plural(ok, 'aposta salva', 'apostas salvas')} em Meus jogos.${rep ? ` ${rep} já estava${rep > 1 ? 'm' : ''} lá.` : ''}` : 'Essas apostas já estão em Meus jogos.');
     },
-    'ger-conferir': (b) => {
-      const j = lot(), x = cfgGerador(j).resultado.jogos[Number(b.dataset.i)];
-      estado.conf[j.id] = { aposta: x.dezenas.slice(), mes: x.mes || 0 };
-      ir('conferir');
-    },
     // conferir
     'conf-dezena': (b) => {
       const j = lot(), cf = cfgConf(j), n = Number(b.dataset.n);
@@ -1143,14 +1275,11 @@
       const r = J.salvar(j.id, cf.aposta, cf.mes, 'conferir');
       toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
     },
+    // festa
+    'festa-fechar': () => fecharFesta(),
+    'festa-ver': () => { fecharFesta(); ir('jogos'); },
     // sugestão do dia
     'sug-copiar': () => { const j = lot(), x = S.doConcurso(j.id, S.proximo(j.id)); if (x) copiar(textoAposta(j, x.dezenas, x.mes)); },
-    'sug-conferir': () => {
-      const j = lot(), x = S.doConcurso(j.id, S.proximo(j.id));
-      if (!x) return;
-      estado.conf[j.id] = { aposta: x.dezenas.slice(), mes: x.mes || 0 };
-      ir('conferir');
-    },
     'sug-salvar': () => {
       const j = lot(), x = S.doConcurso(j.id, S.proximo(j.id));
       if (!x) return;
@@ -1253,7 +1382,8 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!$('#folha').hidden) fecharFolha();
+    if (festaAtual) fecharFesta();
+    else if (!$('#folha').hidden) fecharFolha();
     else if (estado.tela !== 'inicio') voltarInicio();
   });
 
@@ -1270,6 +1400,7 @@
 
   /* botão "voltar" do Android (chamado pelo MainActivity): true = tratado aqui */
   window.voltar = function () {
+    if (festaAtual) { fecharFesta(); return true; }
     if (!$('#folha').hidden) { fecharFolha(); return true; }
     if (estado.tela !== 'inicio') { voltarInicio(); return true; }
     return false;
@@ -1282,6 +1413,7 @@
     const migrados = J.migrarAntigos();
     ir('inicio', false);
     if (migrados) toast(`${F.plural(migrados, 'jogo do app antigo foi trazido', 'jogos do app antigo foram trazidos')} para Meus jogos.`, null, 6000);
+    verificarPremios();                  // prêmio que já está nos dados do aparelho
     await sincronizar(estado.loteria, true);
     for (const id of LL.ORDEM) if (id !== estado.loteria) await sincronizar(id, true);
   }
