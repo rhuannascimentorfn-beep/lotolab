@@ -42,6 +42,20 @@ são conferidas nos sorteios dos últimos 7 dias. Prêmio novo abre uma tela de 
 troféu e o valor subindo até o prêmio (valor do rateio da CAIXA quando dá para buscar). Cada prêmio é
 comemorado uma vez só.
 
+## O que mudou na 4.4
+
+- Estatísticas → **Formato · monte seu jogo**: cada medida tem um desenho em cima do último concurso
+  (repetidas: os dois concursos lado a lado com as repetidas em ouro; moldura, primos e pares: o
+  volante com o conjunto em ouro; soma: a conta; sequência: o trecho seguido). O gráfico marca (▼)
+  onde caiu o último concurso, e a tabela compara o formato dos dois últimos sorteios com o típico e
+  com a sua escolha.
+- Tocar numa barra escolhe aquela faixa para o seu jogo (uma por medida, guardada por loteria). A
+  barra de baixo diz em quantos sorteios esse formato já apareceu e gera o jogo ali mesmo (salvar,
+  copiar, gerar outro ou levar as escolhas para o Gerador). Na Lotomania não vale: a aposta tem 50
+  dezenas e o sorteio 20.
+- Meus jogos: botão **Ordenar** (mais recentes, mais antigas, mais acertos no último concurso, melhor
+  resultado, por loteria).
+
 ## O que mudou na 4.3
 
 - Sugestão do dia com os botões das 5 loterias dentro da própria tela.
@@ -93,12 +107,12 @@ real e pequeno do passado, que não garante nada sobre o próximo sorteio.
 ## Gerar uma versão nova
 
 ```
-node gerar.mjs 4.4 "o que mudou"
+node gerar.mjs 4.5 "o que mudou"
 ```
 
 Atualiza o histórico com a CAIXA, roda os testes (para se algum falhar), monta o `LotoLab.html`,
-compila o APK, guarda `versoes/LotoLab-v4.4.apk` e `.html`, anota no `VERSOES.md` e grava a versão
-no Git com a etiqueta `v4.4`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
+compila o APK, guarda `versoes/LotoLab-v4.5.apk` e `.html`, anota no `VERSOES.md` e grava a versão
+no Git com a etiqueta `v4.5`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
 Gradle), `--sem-git`.
 
 Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4.0` (volte com

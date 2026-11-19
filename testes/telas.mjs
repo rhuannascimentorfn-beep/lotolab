@@ -93,9 +93,36 @@ try {
   await tela('estatisticas');
   await foto('03-celular-estatisticas-lotofacil');
   await clicar('.calor button[data-n="20"]');
-  await clicar('#graficoEstrutura .alvo[data-indice="5"]');
-  await foto('04-celular-estatisticas-selecao', false);
-  confere(/Dezena 20/.test(await c.js("document.querySelector('.info-sel').textContent")), 'tocar dezena mostra os números');
+  confere(/Dezena 20/.test(await c.js("document.querySelector('.calor').parentNode.querySelector('.info-sel').textContent")), 'tocar dezena mostra os números');
+
+  /* formato: desenho de cada medida, escolha pela barra e jogo gerado com as escolhas */
+  await c.js("LL.dados.guarda.gravar('escolhas', {}); true");
+  for (const m of ['repetidas', 'moldura', 'primos']) {
+    await clicar(`#blocoFormato [data-acao="metrica"][data-valor="${m}"]`);
+    await espera(250);
+    await c.js("document.getElementById('blocoFormato').scrollIntoView(); window.scrollBy(0, -100); true");
+    await foto(`04-celular-formato-${m}`, false);
+  }
+  confere(await c.js("document.querySelectorAll('#blocoFormato .mv span.ouro').length") === 9, 'primos em ouro no volante (9 entre 1 e 25)');
+  await clicar('#blocoFormato [data-acao="metrica"][data-valor="moldura"]');
+  confere(await c.js("document.querySelectorAll('#blocoFormato .mv span.ouro').length") === 16, 'moldura em ouro no volante (16 dezenas)');
+  await clicar('#blocoFormato [data-acao="metrica"][data-valor="repetidas"]');
+  confere(await c.js("document.querySelectorAll('#blocoFormato .cmp-linha').length") === 2, 'repetidas mostram os dois concursos lado a lado');
+  confere(await c.js("!!document.querySelector('#graficoEstrutura .marca-ult')"), 'gráfico marca o último concurso');
+  await clicar('#graficoEstrutura .alvo[data-indice="4"]');
+  await clicar('#blocoFormato [data-acao="metrica"][data-valor="pares"]');
+  await clicar('#graficoEstrutura .alvo[data-indice="3"]');
+  const esc = await c.js("JSON.stringify(LL.dados.guarda.ler('escolhas',{}).lotofacil)");
+  confere(/repetidas/.test(esc) && /pares/.test(esc), 'tocar na barra escolhe a faixa (' + esc + ')');
+  confere(await c.js("!!document.querySelector('#s-estatisticas .bar [data-acao=\"formato-gerar\"]')"), 'estatísticas têm o botão Gerar jogo');
+  await clicar('#s-estatisticas [data-acao="formato-gerar"]');
+  await espera(400);
+  await foto('04b-celular-formato-jogo', false);
+  confere(await c.js("document.querySelectorAll('#folhaCorpo .bola').length") === 15, 'jogo pelo formato com 15 dezenas');
+  confere(await c.js(`(function(){var j=LL.LOTERIAS.lotofacil,h=LL.dados.historico('lotofacil'),u=h[h.length-1],x=LL.app.estado.formatoJogo,
+    e=LL.dados.guarda.ler('escolhas',{}).lotofacil;return Object.keys(e).every(function(m){var v=LL.analise.metrica(j,m,x.dezenas,u.d);return v>=e[m].min&&v<=e[m].max})})()`), 'jogo gerado tem o formato escolhido');
+  await clicar('#folhaCorpo [data-acao="formato-salvar"]');
+  await clicar('[data-acao="fechar-folha"]');
 
   await tela('gerador');
   await foto('05-celular-gerador');
@@ -114,7 +141,15 @@ try {
 
   await tela('jogos');
   await foto('08-celular-meus-jogos');
-  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 3, '3 apostas em Meus jogos (sugestão e 2 do gerador)');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 4, '4 apostas em Meus jogos (sugestão, formato e 2 do gerador)');
+  await clicar('#s-jogos [data-acao="ordenar-jogos"]');
+  await espera(250);
+  await foto('08b-celular-ordenar', false);
+  await clicar('#folhaCorpo [data-valor="antigas"]');
+  await espera(250);
+  confere(/sugest/.test(await c.js("document.querySelector('#s-jogos .jogo .quando').textContent")), 'ordenar pelas mais antigas põe a sugestão primeiro');
+  await clicar('#s-jogos [data-acao="ordenar-jogos"]');
+  await clicar('#folhaCorpo [data-valor="recentes"]');
   await clicar('#s-jogos [data-acao="jogo-conferir"]');
   await espera(400);
   await foto('07-celular-detalhes-aposta');
@@ -167,7 +202,7 @@ try {
   await espera(700);
   await tela('jogos');
   await foto('18-celular-jogos-migrados');
-  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 5, 'migrou 2 jogos do app antigo (total 5)');
+  confere(await c.js("document.querySelectorAll('#s-jogos .jogo').length") === 6, 'migrou 2 jogos do app antigo (total 6)');
 
   /* ---------- prêmio: "Parabéns, você ganhou!" ---------- */
   await c.js(`(function(){var D=LL.dados,h=D.historico('lotofacil'),u=h[h.length-1],p=h[h.length-2];

@@ -5,6 +5,7 @@ Os arquivos ficam em `versoes/`; `LotoLab.apk` e `LotoLab.html` na raiz são sem
 
 | Versão | Data | APK | O que mudou |
 |---|---|---|---|
+| 4.4 | 2026-11-19 | 1062 KB | formato: monte seu jogo nas estatísticas (desenho de cada medida, escolha pela barra, gerar); ordenar Meus jogos |
 | 4.3 | 2026-11-18 | 1058 KB | Parabéns ao ganhar, loterias dentro da sugestão, conferir só em Meus jogos |
 | 4.2 | 2026-11-18 | 1054 KB | sugestão do dia: 1 aposta por concurso e placar dos últimos 10 |
 | 4.1 | 2026-11-12 | 1051 KB | visual no padrão dos outros apps: início com cartões, cor da loteria, fontes Barlow e Plex Mono |

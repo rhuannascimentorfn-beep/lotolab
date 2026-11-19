@@ -33,7 +33,8 @@
     atualizar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
     backup: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/>',
-    lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
+    lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    ordenar: '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>'
   };
   const ico = (n, t) => `<svg width="${t || 20}" height="${t || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRACOS[n]}</svg>`;
   const marca = (t) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true"><use href="#marca"/></svg>`;
@@ -57,6 +58,8 @@
     conf: {},
     digitar: false,
     filtroJogos: 'todas',
+    ordemJogos: ['recentes', 'antigas', 'acertos', 'melhor', 'loteria'].includes(pref.ordemJogos) ? pref.ordemJogos : 'recentes',
+    formatoJogo: null,
     novidades: D.guarda.ler('novidades', 0)
   };
   const lot = () => LL.LOTERIAS[estado.loteria];
@@ -78,7 +81,7 @@
   const lugar = (g) => F.esc(nomeProprio(g.cidade)) + (g.uf && g.uf !== '--' && !/canal/i.test(g.cidade) ? '/' + F.esc(g.uf) : '') + (g.qtd > 1 ? ` (${g.qtd})` : '');
 
   function salvarPref() {
-    D.guarda.gravar('pref', { loteria: estado.loteria, periodo: estado.periodo });
+    D.guarda.gravar('pref', { loteria: estado.loteria, periodo: estado.periodo, ordemJogos: estado.ordemJogos });
   }
 
   /* ---------------- peças ---------------- */
@@ -236,7 +239,7 @@
     $('#menu').innerHTML = [
       menuBtn('resultado', 'Resultado', `Concurso ${F.int(ult.n)} · ${F.diaCurto(ult.data)}${estadoUlt}`, true),
       menuBtn('sugestao', 'Sugestão do dia', subSugestao(j)),
-      menuBtn('estatisticas', 'Estatísticas', `${F.int(h.length)} concursos · mais sorteada: ${dz(mais.dezena)}`),
+      menuBtn('estatisticas', 'Estatísticas', j.aposta[0] === j.sorteadas ? `Estude o formato e monte seu jogo · ${F.int(h.length)} concursos` : `${F.int(h.length)} concursos · mais sorteada: ${dz(mais.dezena)}`),
       menuBtn('gerador', 'Gerador de apostas', `Ao acaso, no formato que você escolher · ${F.moeda(j.preco)}`),
       menuBtn('jogos', 'Meus jogos', meus.length ? `${F.plural(meus.length, 'aposta guardada', 'apostas guardadas')} · conferidas sozinhas` : 'Guarde apostas e o app confere sozinho', alerta)
     ].join('');
@@ -531,27 +534,62 @@
       <p class="nota">Cada dezena tem ${F.pct(pDez, pDez < 0.1 ? 1 : 0)} de chance em qualquer concurso, tenha saído ou não no anterior: o sorteio não tem memória. Atraso descreve o passado; não deixa a dezena mais perto de sair.</p>
     </div>`;
 
-    // estrutura
+    // formato dos sorteios: explica cada medida, escolhe uma faixa de cada e gera o jogo
     const est = A.estrutura(j, h, estado.periodo, estado.metrica);
     const met = A.METRICAS[estado.metrica];
-    const itens = est.classes.lista.map((c) => ({ rotulo: c.rotulo, valor: c.pct, esperado: c.esperado,
+    const vale = formatoValeAposta(j);
+    const esc = escolhasDe(j);
+    const ult = h[h.length - 1], ant = h[h.length - 2], ant2 = h[h.length - 3];
+    const lista = est.classes.lista;
+    const vUlt = A.metrica(j, estado.metrica, ult.d, ant.d);
+    const vAnt = A.metrica(j, estado.metrica, ant.d, ant2.d);
+    const idxUlt = classeDoValor(lista, vUlt);
+    const idxEsc = vale && esc[estado.metrica] ? lista.findIndex((c) => c.rotulo === esc[estado.metrica].rotulo) : -1;
+    const idxSel = vale ? (idxEsc >= 0 ? idxEsc : null) : estado.selClasse;
+    const itens = lista.map((c) => ({ rotulo: c.rotulo, valor: c.pct, esperado: c.esperado,
       titulo: `${c.rotulo}: ${F.pct(c.pct)} (esperado ${F.pct(c.esperado)})` }));
-    const selC = estado.selClasse != null ? est.classes.lista[estado.selClasse] : null;
-    const blocoEstrutura = `<div class="bloco">
-      <h3>Formato dos sorteios</h3>
-      <p class="sub">${met.explica}</p>
+    const selC = idxSel != null ? lista[idxSel] : null;
+    const tipicos = G.filtrosPadrao(j, j.sorteadas);
+    const infoFormato = vale
+      ? (selC ? `Sua escolha: <b>${F.esc(selC.rotulo)} ${met.curto}</b> · saiu em ${F.int(selC.vezes)} sorteios (${F.pct(selC.pct)}), esperado pelo acaso ${F.pct(selC.esperado)}. <button type="button" class="btn link" data-acao="formato-tirar">tirar</button>`
+        : `Toque numa barra para escolher essa faixa no seu jogo. Último concurso: <b>${vUlt}</b> · anterior: <b>${vAnt}</b> · média ${F.dec(est.media, 2)} (acaso ${F.dec(est.teorica.media, 2)}).`)
+      : (selC ? `<b>${F.esc(selC.rotulo)}:</b> ${F.int(selC.vezes)} sorteios (${F.pct(selC.pct)}), esperado ${F.pct(selC.esperado)}`
+        : `Último concurso: <b>${vUlt}</b> · anterior: <b>${vAnt}</b> · média ${F.dec(est.media, 2)} (acaso ${F.dec(est.teorica.media, 2)}).`);
+    const comparacao = `<div class="tab-rola" style="margin-top:12px"><table class="tabela">
+      <thead><tr><th>Medida</th><th class="d">${F.int(ult.n)}</th><th class="d">${F.int(ant.n)}</th><th class="d">Típico</th>${vale ? '<th class="d">Sua escolha</th>' : ''}</tr></thead>
+      <tbody>${j.metricas.map((m) => `<tr${m === estado.metrica ? ' class="destaque"' : ''}><td>${A.METRICAS[m].nome}</td>
+        <td class="d">${A.metrica(j, m, ult.d, ant.d)}</td><td class="d">${A.metrica(j, m, ant.d, ant2.d)}</td>
+        <td class="d">${tipicos[m].min}–${tipicos[m].max}</td>${vale ? `<td class="d">${esc[m] ? `<b>${F.esc(esc[m].rotulo)}</b>` : '—'}</td>` : ''}</tr>`).join('')}</tbody>
+    </table></div>`;
+    const blocoEstrutura = `<div class="bloco" id="blocoFormato">
+      <h3>${vale ? 'Formato · monte seu jogo' : 'Formato dos sorteios'}</h3>
+      <p class="sub">${vale ? 'Em cada medida, toque numa barra do gráfico para escolher a faixa do seu jogo. No fim, gere o jogo com o formato que você montou.'
+        : 'Na Lotomania a aposta tem 50 dezenas e o sorteio 20: o formato do sorteio não serve para montar a aposta. Para gerar, use o Gerador.'}</p>
       <div class="chips solto" role="group" aria-label="Medida">${j.metricas.map((m) =>
-        `<button type="button" data-acao="metrica" data-valor="${m}" aria-pressed="${m === estado.metrica}">${A.METRICAS[m].nome}</button>`).join('')}</div>
-      <div class="legenda" style="margin-top:14px"><span><i></i>Sorteios no período</span><span><i class="esp"></i>Esperado pelo acaso</span></div>
-      <div class="grafico" id="graficoEstrutura" data-itens='${JSON.stringify(itens).replace(/'/g, '&#39;')}'></div>
-      <p class="info-sel">${selC ? `<b>${F.esc(selC.rotulo)}:</b> ${F.int(selC.vezes)} sorteios (${F.pct(selC.pct)}), esperado ${F.pct(selC.esperado)}`
-        : `Média no período: <b>${F.dec(est.media, 2)}</b> · esperada pelo acaso: <b>${F.dec(est.teorica.media, 2)}</b>`}</p>
-      <div class="acoes-linha"><button type="button" class="btn gho sm" data-acao="tabela-estrutura">${estado.tabelaEstrutura ? 'Esconder tabela' : 'Ver tabela'}</button></div>
+        `<button type="button" data-acao="metrica" data-valor="${m}" aria-pressed="${m === estado.metrica}">${A.METRICAS[m].nome}${vale && esc[m] ? `<i>${F.esc(esc[m].rotulo)}</i>` : ''}</button>`).join('')}</div>
+      <p class="texto" style="margin:14px 0 10px"><b>${met.nome}:</b> ${met.explica}</p>
+      ${visualFormato(j, estado.metrica, ult, ant)}
+      <div class="legenda" style="margin-top:14px"><span><i></i>Sorteios no período</span><span><i class="esp"></i>Esperado pelo acaso</span><span>▼ último concurso</span></div>
+      <div class="grafico" id="graficoEstrutura" data-marcado="${idxUlt}" data-itens='${JSON.stringify(itens).replace(/'/g, '&#39;')}'></div>
+      <p class="info-sel">${infoFormato}</p>
+      ${comparacao}
+      <div class="acoes-linha" style="margin-top:10px"><button type="button" class="btn gho sm" data-acao="tabela-estrutura">${estado.tabelaEstrutura ? 'Esconder tabela' : 'Ver tabela da medida'}</button></div>
       ${estado.tabelaEstrutura ? `<div class="tab-rola" style="margin-top:10px"><table class="tabela">
         <thead><tr><th>${met.nome}</th><th class="d">Sorteios</th><th class="d">%</th><th class="d">Esperado</th></tr></thead>
-        <tbody>${est.classes.lista.map((c) => `<tr><td>${F.esc(c.rotulo)}</td><td class="d">${F.int(c.vezes)}</td><td class="d">${F.pct(c.pct)}</td><td class="d">${F.pct(c.esperado)}</td></tr>`).join('')}</tbody>
+        <tbody>${lista.map((c) => `<tr><td>${F.esc(c.rotulo)}</td><td class="d">${F.int(c.vezes)}</td><td class="d">${F.pct(c.pct)}</td><td class="d">${F.pct(c.esperado)}</td></tr>`).join('')}</tbody>
       </table></div>` : ''}
     </div>`;
+
+    let barraFormato = '';
+    if (vale) {
+      const k = j.metricas.filter((m) => esc[m]).length;
+      const cobH = k ? G.coberturaHistorica(j, filtrosEscolhidos(j), h, 0) : 1;
+      barraFormato = `<div class="bar">
+        <div class="amt"><small>${k ? `seu formato (${k} de ${j.metricas.length}) saiu em` : 'nenhuma medida escolhida'}</small><b>${k ? F.pct(cobH, 1) + ' dos sorteios' : 'jogo livre'}</b></div>
+        ${k ? '<button type="button" class="btn gho" data-acao="formato-limpar">Limpar</button>' : ''}
+        <button type="button" class="btn pri" data-acao="formato-gerar">${ico('gerador')}Gerar jogo</button>
+      </div>`;
+    }
 
     // mês da sorte
     let blocoMes = '';
@@ -590,14 +628,138 @@
       </div>
     </details>`;
 
+    $('#s-estatisticas').classList.toggle('com-barra', !!barraFormato);
     $('#s-estatisticas').innerHTML = appbar('Estatísticas', `${F.int(fr.T)} concursos · ${F.data(ini.data)} a ${F.data(h[h.length - 1].data)}`) +
-      `<div class="corpo">${chipsPeriodo}${hero}${blocoMapa}${blocoMes}${blocoEstrutura}${blocoAtraso}${secTabela}</div>`;
+      `<div class="corpo">${chipsPeriodo}${hero}${blocoEstrutura}${blocoMapa}${blocoMes}${blocoAtraso}${secTabela}</div>${barraFormato}`;
     desenharGraficos();
+  }
+
+  /* ---------- formato: uma escolha por medida, guardada por loteria ---------- */
+  const escolhas = D.guarda.ler('escolhas', {}) || {};
+  const escolhasDe = (j) => (escolhas[j.id] = escolhas[j.id] || {});
+  const gravarEscolhas = () => D.guarda.gravar('escolhas', escolhas);
+  /* a aposta mínima tem o mesmo tamanho do sorteio (não vale na Lotomania: 50 contra 20) */
+  const formatoValeAposta = (j) => j.aposta[0] === j.sorteadas;
+
+  function classeDoValor(lista, v) {
+    return lista.findIndex((c) => (c.pontaBaixa || v >= c.de) && (c.pontaAlta || v <= c.ate));
+  }
+
+  /* filtros do gerador: as medidas escolhidas na faixa escolhida, as outras livres */
+  function filtrosEscolhidos(j) {
+    const f = G.filtrosPadrao(j, j.sorteadas);
+    const e = escolhasDe(j);
+    for (const nome of Object.keys(f)) {
+      if (e[nome]) { f[nome].ativo = true; f[nome].min = e[nome].min; f[nome].max = e[nome].max; }
+      else f[nome].ativo = false;
+    }
+    return f;
+  }
+
+  /* desenho que explica a medida em cima do último concurso */
+  function visualFormato(j, nome, ult, ant) {
+    const conjuntos = {
+      moldura: [j.molduraSet, 'moldura (borda do volante)'],
+      primos: [j.primosSet, 'números primos'],
+      pares: [new Set(j.universo.filter((x) => x % 2 === 0)), 'números pares']
+    };
+    if (conjuntos[nome]) {
+      const [alvo, rot] = conjuntos[nome];
+      const saiu = new Set(ult.d);
+      const dentro = ult.d.filter((x) => alvo.has(x));
+      return `<div class="mv${j.total > 60 ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((n) =>
+        `<span class="${alvo.has(n) ? 'ouro' : ''}${saiu.has(n) ? ' saiu' : ''}">${dz(n)}</span>`).join('')}</div>
+        <div class="legenda-volante"><span><i class="ouro"></i>${rot}</span><span><i class="ouro saiu"></i>saiu e é ${nome === 'moldura' ? 'da moldura' : nome === 'primos' ? 'primo' : 'par'}</span><span><i class="saiu"></i>saiu, fora</span></div>
+        <p class="info-sel">No concurso ${F.int(ult.n)}: <b>${dentro.length} ${A.METRICAS[nome].curto}</b>${dentro.length ? ' — ' + dentro.map(dz).join(' ') : ''}</p>`;
+    }
+    if (nome === 'repetidas') {
+      const rep = new Set(ult.d.filter((x) => ant.d.includes(x)));
+      const linha = (c) => `<div class="cmp-linha"><span class="plate">${F.int(c.n)}</span><div class="bolas p">${c.d.map((x) =>
+        `<span class="bola${rep.has(x) ? ' ouro' : ' vazia'}">${dz(x)}</span>`).join('')}</div></div>`;
+      return `<div class="cmp">${linha(ant)}${linha(ult)}</div>
+        <p class="info-sel"><b>${rep.size} repetidas</b> do ${F.int(ant.n)} para o ${F.int(ult.n)}. Em ouro, as que saíram nos dois${rep.size ? ': ' + Array.from(rep).map(dz).join(' ') : ''}.</p>`;
+    }
+    if (nome === 'soma') {
+      return `<p class="info-sel"><span class="dezenas-mono">${ult.d.map(dz).join(' + ')}</span> = <b class="mono">${A.metrica(j, 'soma', ult.d)}</b> no concurso ${F.int(ult.n)}</p>`;
+    }
+    if (nome === 'sequencia') {
+      let melhor = [ult.d[0]], atual = [ult.d[0]];
+      for (let i = 1; i < ult.d.length; i++) {
+        atual = ult.d[i] === ult.d[i - 1] + 1 ? atual.concat(ult.d[i]) : [ult.d[i]];
+        if (atual.length > melhor.length) melhor = atual;
+      }
+      const run = new Set(melhor);
+      return `<div class="bolas p">${ult.d.map((x) => `<span class="bola${run.has(x) ? ' ouro' : ' vazia'}">${dz(x)}</span>`).join('')}</div>
+        <p class="info-sel">Maior sequência no concurso ${F.int(ult.n)}: <b>${melhor.length} ${melhor.length === 1 ? 'dezena' : 'seguidas'}</b>${melhor.length > 1 ? ' — ' + melhor.map(dz).join('-') : ''}</p>`;
+    }
+    return '';
+  }
+
+  function escolherFaixa(i) {
+    const j = lot();
+    const est = A.estrutura(j, D.historico(j.id), estado.periodo, estado.metrica);
+    const c = est.classes.lista[i];
+    if (!c) return;
+    const e = escolhasDe(j);
+    const teo = est.teorica;
+    if (e[estado.metrica] && e[estado.metrica].rotulo === c.rotulo) delete e[estado.metrica];
+    else e[estado.metrica] = { min: c.pontaBaixa ? teo.inicio : c.de, max: c.pontaAlta ? teo.inicio + teo.p.length - 1 : c.ate, rotulo: c.rotulo };
+    gravarEscolhas();
+  }
+
+  function gerarPeloFormato(evitar) {
+    const j = lot();
+    const h = D.historico(j.id);
+    const r = G.gerar(j, { n: j.sorteadas, quantidade: 1, filtros: filtrosEscolhidos(j), ultimo: h[h.length - 1], evitar: evitar || [] });
+    estado.formatoJogo = r.jogos[0] ? { jogo: j.id, dezenas: r.jogos[0].dezenas, mes: r.jogos[0].mes } : null;
+    abrirFormatoJogo(r.aviso);
+  }
+
+  function abrirFormatoJogo(avisoGerador) {
+    const j = lot();
+    const x = estado.formatoJogo;
+    if (!x || x.jogo !== j.id) {
+      abrirFolha('Seu jogo pelo formato', `<div class="sec-b">${aviso(F.esc(avisoGerador || 'Nenhuma aposta tem esse formato. Tire alguma escolha.'))}</div>`, 'formato');
+      return;
+    }
+    const h = D.historico(j.id), ult = h[h.length - 1];
+    const esc = escolhasDe(j);
+    const m = A.todasMetricas(j, x.dezenas, ult.d);
+    const f = filtrosEscolhidos(j);
+    const k = j.metricas.filter((n) => esc[n]).length;
+    const cob = G.cobertura(j, j.sorteadas, f, ult, 6000);
+    const cobH = G.coberturaHistorica(j, f, h, 0);
+    abrirFolha('Seu jogo pelo formato', `<div class="sec-b">
+      ${bolas(x.dezenas, { tam: 'g' })}
+      ${j.temMes ? `<div><span class="badge acc">Mês de Sorte: ${LL.MESES[x.mes] || '—'}</span></div>` : ''}
+      <div class="tab-rola"><table class="tabela">
+        <thead><tr><th>Medida</th><th class="d">Seu jogo</th><th class="d">Sua escolha</th></tr></thead>
+        <tbody>${j.metricas.map((n) => `<tr><td>${A.METRICAS[n].nome}</td><td class="d"><b>${m[n]}</b></td>
+          <td class="d">${esc[n] ? `${F.esc(esc[n].rotulo)} <span class="badge ok">${ico('ok', 12)}</span>` : 'livre'}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${k ? `<div class="hist-strip" style="--n:2">
+        <div><b>${F.pct(cob, cob < 0.1 ? 1 : 0)}</b><small>Das combinações</small></div>
+        <div><b>${F.pct(cobH, cobH < 0.1 ? 1 : 0)}</b><small>Dos sorteios já feitos</small></div>
+      </div>` : ''}
+      <div class="acoes-linha">
+        <button type="button" class="btn gho sm" data-acao="formato-outro">${ico('gerador')}Gerar outro</button>
+        <button type="button" class="btn gho sm" data-acao="formato-copiar">${ico('copiar')}Copiar</button>
+        <button type="button" class="btn pri sm" data-acao="formato-salvar">${ico('salvar')}Salvar em Meus jogos</button>
+      </div>
+      <div class="acoes-linha"><button type="button" class="btn link" data-acao="formato-gerador">Mais opções no Gerador</button></div>
+      <p class="nota" style="margin:0">${k ? `Esse formato aparece em ${F.pct(cob, 1)} de todas as apostas possíveis e saiu em ${F.pct(cobH, 1)} dos sorteios. ` : ''}O formato só escolhe a cara do jogo: toda combinação tem a mesma chance de sair.</p>
+    </div>`, 'formato');
   }
 
   function desenharGraficos() {
     const ge = $('#graficoEstrutura');
-    if (ge) LL.graficos.barras(ge, JSON.parse(ge.dataset.itens), { selecionado: estado.selClasse, titulo: 'Formato dos sorteios' });
+    if (ge) {
+      const j = lot(), esc = escolhasDe(j);
+      const lista = JSON.parse(ge.dataset.itens);
+      const idx = formatoValeAposta(j) ? (esc[estado.metrica] ? lista.findIndex((c) => c.rotulo === esc[estado.metrica].rotulo) : -1) : estado.selClasse;
+      const marcado = Number(ge.dataset.marcado);
+      LL.graficos.barras(ge, lista, { selecionado: idx != null && idx >= 0 ? idx : null, marcado: marcado >= 0 ? marcado : null, titulo: 'Formato dos sorteios' });
+    }
     const gm = $('#graficoMes');
     if (gm) LL.graficos.barras(gm, JSON.parse(gm.dataset.itens), { selecionado: estado.selMes, titulo: 'Mês de Sorte', altura: 150 });
   }
@@ -846,12 +1008,33 @@
     return { j, ult, c, ret, ini };
   }
 
+  const ORDENS_JOGOS = {
+    recentes: 'Mais recentes', antigas: 'Mais antigas', acertos: 'Mais acertos no último concurso',
+    melhor: 'Melhor resultado desde que foi salva', loteria: 'Por loteria'
+  };
+  function abrirOrdemJogos() {
+    abrirFolha('Ordenar apostas', Object.keys(ORDENS_JOGOS).map((k) => `<button class="opt" type="button" data-acao="ordem-jogos" data-valor="${k}" aria-current="${k === estado.ordemJogos}">
+      <span class="ico">${ico('ordenar', 17)}</span><span class="d">${ORDENS_JOGOS[k]}</span>${k === estado.ordemJogos ? `<span class="p">${ico('ok', 18)}</span>` : ''}</button>`).join(''), 'ordem');
+  }
+
   function renderJogos() {
     const todos = J.listar();
     const contagem = {};
     for (const g of todos) contagem[g.jogo] = (contagem[g.jogo] || 0) + 1;
     if (estado.filtroJogos !== 'todas' && !contagem[estado.filtroJogos]) estado.filtroJogos = 'todas';
-    const lista = estado.filtroJogos === 'todas' ? todos : todos.filter((g) => g.jogo === estado.filtroJogos);
+    const lista = (estado.filtroJogos === 'todas' ? todos : todos.filter((g) => g.jogo === estado.filtroJogos)).slice();
+    const sit = new Map(lista.map((g) => [g.id, situacaoJogo(g)]));
+    const quando = (g) => Date.parse(g.criadoEm) || 0;
+    const acertos = (g) => { const x = sit.get(g.id); return x.aguardando ? -1 : x.c.h; };
+    const melhor = (g) => { const x = sit.get(g.id); return x.aguardando ? -1 : x.ret.melhor; };
+    const ordens = {
+      recentes: (a, b) => quando(b) - quando(a),
+      antigas: (a, b) => quando(a) - quando(b),
+      acertos: (a, b) => acertos(b) - acertos(a) || quando(b) - quando(a),
+      melhor: (a, b) => melhor(b) - melhor(a) || quando(b) - quando(a),
+      loteria: (a, b) => LL.ORDEM.indexOf(a.jogo) - LL.ORDEM.indexOf(b.jogo) || quando(b) - quando(a)
+    };
+    lista.sort(ordens[estado.ordemJogos] || ordens.recentes);
 
     const filtros = todos.length ? `<div class="chips" role="group" aria-label="Filtrar">
       <button type="button" data-acao="filtro-jogos" data-valor="todas" aria-pressed="${estado.filtroJogos === 'todas'}">Todas<i>${todos.length}</i></button>
@@ -859,7 +1042,7 @@
     </div>` : '';
 
     const itens = lista.map((g) => {
-      const s = situacaoJogo(g);
+      const s = sit.get(g.id);
       const j = s.j;
       const pal = LL.cores.paletaDe(j.cor);
       let status, dts = '', texto = '';
@@ -889,7 +1072,8 @@
 
     const backup = `<button class="icob" type="button" data-acao="backup" aria-label="Backup de Meus jogos" title="Backup">${ico('backup', 21)}</button>`;
     $('#s-jogos').innerHTML = appbar('Meus jogos', todos.length ? `${F.plural(todos.length, 'aposta', 'apostas')} · conferidas a cada concurso` : 'conferidos sozinhos a cada concurso', backup) +
-      `<div class="corpo">${filtros}${todos.length ? `<div>${itens}</div>`
+      `<div class="corpo">${filtros}${todos.length ? `<div class="barra-ordem"><span>${F.plural(lista.length, 'aposta', 'apostas')}</span>
+        <button type="button" class="btn gho sm" data-acao="ordenar-jogos">${ico('ordenar')}${ORDENS_JOGOS[estado.ordemJogos]}</button></div><div>${itens}</div>`
         : `<div class="nada"><span class="mark">${ico('jogos', 26)}</span><b>Nenhuma aposta guardada</b><p>Gere ou confira uma aposta e toque em <i>Salvar</i>. Ela passa a ser conferida sozinha a cada concurso novo.</p>
            <button type="button" class="btn pri" data-acao="ir" data-tela="gerador" style="margin-top:6px">${ico('gerador')}Gerar apostas</button></div>`}</div>`;
   }
@@ -1275,6 +1459,29 @@
       const r = J.salvar(j.id, cf.aposta, cf.mes, 'conferir');
       toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
     },
+    // formato (estatísticas)
+    'formato-tirar': () => { delete escolhasDe(lot())[estado.metrica]; gravarEscolhas(); renderEstatisticas(); },
+    'formato-limpar': () => { escolhas[lot().id] = {}; gravarEscolhas(); renderEstatisticas(); },
+    'formato-gerar': () => gerarPeloFormato(),
+    'formato-outro': () => gerarPeloFormato(estado.formatoJogo ? [estado.formatoJogo.dezenas] : []),
+    'formato-copiar': () => { const x = estado.formatoJogo; if (x) copiar(textoAposta(LL.LOTERIAS[x.jogo], x.dezenas, x.mes)); },
+    'formato-salvar': () => {
+      const x = estado.formatoJogo;
+      if (!x) return;
+      const r = J.salvar(x.jogo, x.dezenas, x.mes, 'formato');
+      toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
+    },
+    'formato-gerador': () => {
+      const j = lot(), g = cfgGerador(j);
+      g.n = j.sorteadas;
+      g.filtros = filtrosEscolhidos(j);
+      g.resultado = null;
+      fecharFolha();
+      ir('gerador');
+    },
+    // ordem de Meus jogos
+    'ordenar-jogos': () => abrirOrdemJogos(),
+    'ordem-jogos': (b) => { estado.ordemJogos = b.dataset.valor; salvarPref(); fecharFolha(); renderJogos(); },
     // festa
     'festa-fechar': () => fecharFesta(),
     'festa-ver': () => { fecharFesta(); ir('jogos'); },
@@ -1338,6 +1545,7 @@
     if (barra) {
       const i = Number(barra.dataset.indice);
       if (barra.closest('#graficoMes')) estado.selMes = estado.selMes === i ? null : i;
+      else if (formatoValeAposta(lot())) escolherFaixa(i);
       else estado.selClasse = estado.selClasse === i ? null : i;
       renderEstatisticas();
       return;

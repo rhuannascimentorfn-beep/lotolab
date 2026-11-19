@@ -30,7 +30,8 @@
     opcoes = opcoes || {};
     const W = Math.max(260, Math.round(el.clientWidth || 600));
     const H = opcoes.altura || 168;
-    const m = { e: 38, d: 6, c: 10, b: 24 };
+    const marcado = opcoes.marcado != null ? opcoes.marcado : -1;
+    const m = { e: 38, d: 6, c: marcado >= 0 ? 20 : 10, b: 24 };
     const pw = W - m.e - m.d, ph = H - m.c - m.b;
     const maxV = Math.max(0.0001, ...itens.map((i) => Math.max(i.valor, i.esperado || 0)));
     const passo = passoBonito(maxV * 1.08);
@@ -61,6 +62,12 @@
         const ye = Math.round(y(it.esperado)) + 0.5;
         const meia = Math.min(slot * 0.42, bw / 2 + 5);
         s += `<line class="esp" x1="${cx - meia}" x2="${cx + meia}" y1="${ye}" y2="${ye}"/>`;
+      }
+      if (i === marcado) {
+        // triângulo do último concurso, em cima da barra (ou do traço do esperado, o que for mais alto)
+        const topoBarra = Math.min(m.c + ph - h, it.esperado != null ? y(it.esperado) : Infinity);
+        const pt = topoBarra - 4;
+        s += `<path class="marca-ult" d="M${cx - 5},${pt - 8}h10l-5,8z"><title>último concurso</title></path>`;
       }
       if (i % cada === 0) s += `<text x="${cx}" y="${H - 7}" text-anchor="middle">${LL.fmt.esc(it.rotulo)}</text>`;
       s += `<rect class="alvo" data-indice="${i}" x="${m.e + slot * i}" y="${m.c}" width="${slot}" height="${ph + m.b}"><title>${LL.fmt.esc(it.titulo || it.rotulo)}</title></rect>`;
