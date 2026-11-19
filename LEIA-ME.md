@@ -42,6 +42,16 @@ são conferidas nos sorteios dos últimos 7 dias. Prêmio novo abre uma tela de 
 troféu e o valor subindo até o prêmio (valor do rateio da CAIXA quando dá para buscar). Cada prêmio é
 comemorado uma vez só.
 
+## O que mudou na 4.5
+
+- Estatísticas → **Avalie seus números**: marque (ou digite, ou puxe de Meus jogos) uma aposta e o app
+  dá uma nota de 0 a 10 (`js/avaliacao.js`). Metade é **formato** (o quanto cada medida parece com uma
+  aposta ao acaso, pela distribuição exata; a medida mais fora do comum vale metade) e metade é
+  **divisão do prêmio** (desenhos que muita gente joga: sequência longa, progressão, linha ou coluna
+  inteira do volante, só números até 31, resultado antigo copiado — "desenho" = menos de 2% das
+  apostas ao acaso teriam aquilo, medido por simulação). Apostas ao acaso tiram 8 ou mais em ~90% das
+  vezes; 01 a 15 na Lotofácil tira 2,2. A nota não mede chance de ganhar, e a tela diz isso.
+
 ## O que mudou na 4.4
 
 - Estatísticas → **Formato · monte seu jogo**: cada medida tem um desenho em cima do último concurso
@@ -107,12 +117,12 @@ real e pequeno do passado, que não garante nada sobre o próximo sorteio.
 ## Gerar uma versão nova
 
 ```
-node gerar.mjs 4.5 "o que mudou"
+node gerar.mjs 4.6 "o que mudou"
 ```
 
 Atualiza o histórico com a CAIXA, roda os testes (para se algum falhar), monta o `LotoLab.html`,
-compila o APK, guarda `versoes/LotoLab-v4.5.apk` e `.html`, anota no `VERSOES.md` e grava a versão
-no Git com a etiqueta `v4.5`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
+compila o APK, guarda `versoes/LotoLab-v4.6.apk` e `.html`, anota no `VERSOES.md` e grava a versão
+no Git com a etiqueta `v4.6`. Opções: `--sem-base` (não consulta a CAIXA), `--sem-apk` (pula o
 Gradle), `--sem-git`.
 
 Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4.0` (volte com
@@ -127,7 +137,7 @@ Para ver o código de uma versão antiga: `git log --oneline` e `git checkout v4
 | `app/src/main/assets/www/fontes/` | Barlow, Barlow Condensed e IBM Plex Mono (só o alfabeto latino). |
 | `app/src/main/java/.../MainActivity.java` | A casca Android: serve a página, busca a CAIXA em código nativo e pinta as barras do sistema. |
 | `ferramentas/atualizar-base.mjs` | Baixa os concursos novos para `ferramentas/base/` e gera `www/dados/sementes.js`. |
-| `testes/teste.mjs` | 291 conferências do motor contra números oficiais (preços, chances, prêmios), uma CAIXA falsa e o contraste das cores. |
+| `testes/teste.mjs` | 303 conferências do motor contra números oficiais (preços, chances, prêmios), uma CAIXA falsa e o contraste das cores. |
 | `testes/telas.mjs` | Anda pelo app num Chrome sem janela (cartões, voltar, troca de loteria) e fotografa as telas (celular, PC, claro, escuro) em `testes/fotos/`. |
 | `versoes/` | Todos os APKs e HTMLs gerados; `versoes/legado/` tem o código do app antigo (v2/v3). |
 

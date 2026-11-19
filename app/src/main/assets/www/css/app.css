@@ -698,3 +698,23 @@ select.entrada { cursor: pointer; }
 .barra-ordem { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .barra-ordem > span { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
 .barra-ordem .btn { margin-left: auto; }
+
+/* ---------- avalie seus números ---------- */
+.nota-card { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.nota-card .aviso-linha { margin: 0; }
+.nota-topo { display: flex; align-items: center; gap: 14px; }
+.nota-num { flex: none; width: 92px; height: 92px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--surface); box-shadow: inset 0 0 0 5px var(--nota-cor); }
+.nota-num b { font-family: var(--mono); font-size: 30px; font-weight: 600; line-height: 1; color: var(--nota-cor); }
+.nota-num small { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: .08em; margin-top: 3px; }
+.nota-tx { min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.nota-tx p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
+.nota-boa { --nota-cor: var(--ok); }
+.nota-razoavel { --nota-cor: var(--signal); }
+.nota-fraca { --nota-cor: var(--bad); }
+.nota-parte { display: flex; flex-direction: column; gap: 2px; }
+.nota-parte .np-l { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; }
+.nota-parte .np-l b { margin-left: auto; font-family: var(--mono); font-size: 13px; }
+.nota-parte .medidor { margin-top: 3px; }
+.nota-parte .medidor i { background: var(--nota-cor); }
+.nota-parte small { font-size: 11px; color: var(--ink-3); }

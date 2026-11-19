@@ -29,7 +29,7 @@ globalThis.fetch = async (url) => {
 };
 
 for (const f of ['dados/sementes.js', 'js/loterias.js', 'js/matematica.js', 'js/formato.js', 'js/dados.js', 'js/analise.js',
-  'js/conferencia.js', 'js/gerador.js', 'js/jogos.js', 'js/sugestao.js', 'js/cores.js']) {
+  'js/conferencia.js', 'js/gerador.js', 'js/avaliacao.js', 'js/jogos.js', 'js/sugestao.js', 'js/cores.js']) {
   vm.runInThisContext(readFileSync(join(WWW, f), 'utf8').replace(/^window\./m, 'globalThis.'), { filename: f });
 }
 const LL = globalThis.LL;
@@ -274,6 +274,33 @@ secao('sincronização');
   caixaFalsa = () => ({ numero: 5, listaDezenas: ['01'] });
   const r4 = await D.sincronizar('megasena');
   confere(r4.erro, 'resposta estranha da CAIXA é recusada');
+}
+
+/* ---------- 9b. nota da aposta ---------- */
+secao('nota da aposta');
+{
+  const AV = LL.avaliacao;
+  const nota = (id, d) => { const h = D.historico(id); return AV.avaliar(LL.LOTERIAS[id], d, h[h.length - 1], h); };
+  const r1 = nota('lotofacil', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  confere(r1.nota < 4 && r1.veredito === 'fraca' && r1.divisao.alertas.some((a) => a.tipo === 'linhas') && r1.divisao.alertas.some((a) => a.tipo === 'sequencia'),
+    `01 a 15 na Lotofácil é fraca, com fileiras e sequência (nota ${r1.nota})`);
+  const r2 = nota('megasena', [1, 2, 3, 4, 5, 6]);
+  confere(r2.nota < 4 && r2.divisao.alertas.some((a) => a.tipo === 'datas'), `01-06 na Mega é fraca e avisa de datas (nota ${r2.nota})`);
+  const r3 = nota('megasena', [5, 10, 15, 20, 25, 30]);
+  confere(r3.veredito !== 'boa' && r3.divisao.alertas.some((a) => a.tipo === 'progressao'), `progressão de 5 em 5 é apontada (nota ${r3.nota})`);
+  const r4 = nota('megasena', [1, 11, 21, 31, 41, 51]);
+  confere(r4.divisao.alertas.some((a) => a.tipo === 'linhas'), 'coluna inteira do volante da Mega é apontada');
+  confere(nota('megasena', [4, 17, 33, 41, 52, 58]).nota === 10, 'aposta sem padrão nenhum tira 10');
+  const hl = D.historico('lotofacil');
+  const r5 = nota('lotofacil', hl[hl.length - 5].d);
+  confere(r5.divisao.alertas.some((a) => a.tipo === 'copia') && r5.copiado.includes(hl[hl.length - 5].n), 'resultado antigo copiado é apontado');
+  for (const id of LL.ORDEM) {
+    const j = LL.LOTERIAS[id], h = D.historico(id), rnd = mat.semente(77);
+    let boas = 0;
+    for (let i = 0; i < 100; i++) if (AV.avaliar(j, mat.amostra(j.universo, j.aposta[0], rnd), h[h.length - 1], null).nota >= 8) boas++;
+    confere(boas >= 80, `${j.nome}: aposta ao acaso costuma tirar 8 ou mais (${boas}/100)`);
+  }
+  confere(AV.maiorProgressao([2, 4, 6, 8, 13]).tam === 4, 'acha a progressão 2-4-6-8');
 }
 
 /* ---------- 10. sugestão do dia ---------- */

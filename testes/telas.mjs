@@ -95,6 +95,21 @@ try {
   await clicar('.calor button[data-n="20"]');
   confere(/Dezena 20/.test(await c.js("document.querySelector('.calor').parentNode.querySelector('.info-sel').textContent")), 'tocar dezena mostra os números');
 
+  /* nota da aposta: marca 01 a 15 e depois digita uma aposta comum */
+  for (let d = 1; d <= 15; d++) await c.js(`document.querySelector('#blocoAvaliar [data-n="${d}"]').click(); true`);
+  await espera(300);
+  confere(await c.js("!!document.querySelector('#blocoAvaliar .nota-fraca')"), '01 a 15 tira nota fraca');
+  await c.js("document.getElementById('blocoAvaliar').scrollIntoView(); window.scrollBy(0, -100); true");
+  await foto('03b-celular-nota-fraca', false);
+  await clicar('#blocoAvaliar [data-acao="av-limpar"]');
+  await clicar('#blocoAvaliar [data-acao="av-digitar"]');
+  await c.js(`(function(){var f=document.querySelector('[data-form="av-digitar"]');f.querySelector('input').value='02 03 05 06 09 10 11 13 14 16 18 20 21 23 24';
+    f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));return true})()`);
+  await espera(400);
+  confere(await c.js("document.querySelectorAll('#blocoAvaliar .cel.marcada').length") === 15 && await c.js("!!document.querySelector('#blocoAvaliar .nota-card')"), 'digitar a aposta mostra a nota');
+  await c.js("document.querySelector('#blocoAvaliar .nota-card').scrollIntoView(); window.scrollBy(0, -110); true");
+  await foto('03c-celular-nota-digitada', false);
+
   /* formato: desenho de cada medida, escolha pela barra e jogo gerado com as escolhas */
   await c.js("LL.dados.guarda.gravar('escolhas', {}); true");
   for (const m of ['repetidas', 'moldura', 'primos']) {

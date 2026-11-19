@@ -1,4 +1,4 @@
-{"jogo":"lotomania","atualizadoEm":"2026-11-19T00:19:49.272Z","detalhe":{"n":3000,"data":"2026-11-16","d":[0,5,7,11,19,21,24,36,37,38,46,48,59,69,74,75,81,92,95,99],"mes":0,"ordem":[74,46,5,92,11,36,69,37,81,48,75,21,38,99,95,24,7,19,0,59],"acumulado":true,"rateio":[{"faixa":1,"desc":"20 acertos","ganhadores":0,"premio":0},{"faixa":2,"desc":"19 acertos","ganhadores":5,"premio":32997.24},{"faixa":3,"desc":"18 acertos","ganhadores":32,"premio":3222.39},{"faixa":4,"desc":"17 acertos","ganhadores":324,"premio":318.26},{"faixa":5,"desc":"16 acertos","ganhadores":2177,"premio":47.36},{"faixa":6,"desc":"15 acertos","ganhadores":8993,"premio":11.46},{"faixa":7,"desc":"0 acertos","ganhadores":0,"premio":0}],"ganhadoresLocais":[],"proximo":{"n":3001,"data":"2026-11-18","estimativa":1200000},"arrecadado":3363990,"acumuladoProximo":683413.75,"especial":0,"local":"ESPAÇO DA SORTE","cidade":"SÃO PAULO, SP"},"concursos":[
+{"jogo":"lotomania","atualizadoEm":"2026-11-19T22:38:28.674Z","detalhe":{"n":3001,"data":"2026-11-18","d":[4,6,12,14,25,44,45,49,51,54,56,66,69,72,73,79,89,94,97,98],"mes":0,"ordem":[45,44,56,97,79,89,6,98,69,14,66,12,25,4,54,94,51,73,49,72],"acumulado":true,"rateio":[{"faixa":1,"desc":"20 acertos","ganhadores":0,"premio":0},{"faixa":2,"desc":"19 acertos","ganhadores":4,"premio":43724.74},{"faixa":3,"desc":"18 acertos","ganhadores":41,"premio":2666.14},{"faixa":4,"desc":"17 acertos","ganhadores":402,"premio":271.92},{"faixa":5,"desc":"16 acertos","ganhadores":2475,"premio":44.16},{"faixa":6,"desc":"15 acertos","ganhadores":10070,"premio":10.85},{"faixa":7,"desc":"0 acertos","ganhadores":0,"premio":0}],"ganhadoresLocais":[],"proximo":{"n":3002,"data":"2026-11-23","estimativa":2000000},"arrecadado":3566106,"acumuladoProximo":1262766.56,"especial":0,"local":"ESPAÇO DA SORTE","cidade":"SÃO PAULO, SP"},"concursos":[
 {"n":1,"data":"1999-10-02","d":[0,6,11,14,16,21,22,25,32,33,34,46,61,70,73,78,88,89,90,95]},
 {"n":2,"data":"1999-10-09","d":[8,11,14,17,18,24,29,37,44,49,51,55,62,63,64,76,82,84,93,97]},
 {"n":3,"data":"1999-10-16","d":[8,10,11,17,20,22,28,34,45,47,48,54,55,57,67,74,79,85,91,99]},
@@ -2998,5 +2998,6 @@
 {"n":2997,"data":"2026-11-09","d":[3,9,10,11,13,17,21,30,34,35,39,45,70,73,76,78,79,81,82,98]},
 {"n":2998,"data":"2026-11-11","d":[1,8,18,25,26,28,34,40,44,49,50,52,54,72,78,80,81,82,85,94]},
 {"n":2999,"data":"2026-11-13","d":[1,2,5,8,14,17,24,32,37,41,44,55,58,59,71,74,76,79,80,92]},
-{"n":3000,"data":"2026-11-16","d":[0,5,7,11,19,21,24,36,37,38,46,48,59,69,74,75,81,92,95,99]}
+{"n":3000,"data":"2026-11-16","d":[0,5,7,11,19,21,24,36,37,38,46,48,59,69,74,75,81,92,95,99]},
+{"n":3001,"data":"2026-11-18","d":[4,6,12,14,25,44,45,49,51,54,56,66,69,72,73,79,89,94,97,98]}
 ]}

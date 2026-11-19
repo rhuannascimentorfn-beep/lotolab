@@ -60,6 +60,7 @@
     filtroJogos: 'todas',
     ordemJogos: ['recentes', 'antigas', 'acertos', 'melhor', 'loteria'].includes(pref.ordemJogos) ? pref.ordemJogos : 'recentes',
     formatoJogo: null,
+    av: {},                   // "avalie seus números", por loteria
     novidades: D.guarda.ler('novidades', 0)
   };
   const lot = () => LL.LOTERIAS[estado.loteria];
@@ -239,7 +240,7 @@
     $('#menu').innerHTML = [
       menuBtn('resultado', 'Resultado', `Concurso ${F.int(ult.n)} · ${F.diaCurto(ult.data)}${estadoUlt}`, true),
       menuBtn('sugestao', 'Sugestão do dia', subSugestao(j)),
-      menuBtn('estatisticas', 'Estatísticas', j.aposta[0] === j.sorteadas ? `Estude o formato e monte seu jogo · ${F.int(h.length)} concursos` : `${F.int(h.length)} concursos · mais sorteada: ${dz(mais.dezena)}`),
+      menuBtn('estatisticas', 'Estatísticas', j.aposta[0] === j.sorteadas ? 'Dê nota aos seus números, estude o formato e monte seu jogo' : `Dê nota aos seus números · ${F.int(h.length)} concursos`),
       menuBtn('gerador', 'Gerador de apostas', `Ao acaso, no formato que você escolher · ${F.moeda(j.preco)}`),
       menuBtn('jogos', 'Meus jogos', meus.length ? `${F.plural(meus.length, 'aposta guardada', 'apostas guardadas')} · conferidas sozinhas` : 'Guarde apostas e o app confere sozinho', alerta)
     ].join('');
@@ -630,8 +631,84 @@
 
     $('#s-estatisticas').classList.toggle('com-barra', !!barraFormato);
     $('#s-estatisticas').innerHTML = appbar('Estatísticas', `${F.int(fr.T)} concursos · ${F.data(ini.data)} a ${F.data(h[h.length - 1].data)}`) +
-      `<div class="corpo">${chipsPeriodo}${hero}${blocoEstrutura}${blocoMapa}${blocoMes}${blocoAtraso}${secTabela}</div>${barraFormato}`;
+      `<div class="corpo">${chipsPeriodo}${hero}${blocoAvaliar(j, h)}${blocoEstrutura}${blocoMapa}${blocoMes}${blocoAtraso}${secTabela}</div>${barraFormato}`;
     desenharGraficos();
+  }
+
+  /* ---------- avalie seus números: nota de 0 a 10 ---------- */
+  function cfgAv(j) {
+    if (!estado.av[j.id]) estado.av[j.id] = { aposta: [], mes: 0, digitar: false };
+    return estado.av[j.id];
+  }
+
+  function blocoAvaliar(j, h) {
+    const a = cfgAv(j);
+    const n = a.aposta.length;
+    const marcadas = new Set(a.aposta);
+    const valido = n >= j.aposta[0] && n <= j.aposta[1];
+    const faixaTxt = j.aposta[0] === j.aposta[1] ? `${j.aposta[0]}` : `${j.aposta[0]} a ${j.aposta[1]}`;
+    const salvos = J.listar().filter((g) => g.jogo === j.id).length;
+    const falta = n < j.aposta[0] ? `Marque mais ${j.aposta[0] - n} ${j.aposta[0] - n === 1 ? 'dezena' : 'dezenas'} para ver a nota.` : `A aposta passou do máximo de ${j.aposta[1]} dezenas.`;
+    return `<div class="bloco" id="blocoAvaliar">
+      <h3>Avalie seus números</h3>
+      <p class="sub">Marque a sua aposta (${faixaTxt} dezenas) e o app dá uma nota de 0 a 10.</p>
+      <div class="volante${j.total > 60 ? ' denso' : ''}" style="--cols:${j.colunasVolante}">${j.ordemVolante.map((d) =>
+        `<button type="button" class="cel${marcadas.has(d) ? ' marcada' : ''}" data-acao="av-dezena" data-n="${d}" aria-pressed="${marcadas.has(d)}" aria-label="Dezena ${dz(d)}">${dz(d)}</button>`).join('')}</div>
+      <div class="acoes-linha" style="margin-top:10px">
+        <span class="badge num ${valido ? 'acc' : 'mut'}">${n} marcadas</span>
+        <button type="button" class="btn gho sm" data-acao="av-limpar" ${n ? '' : 'disabled'}>Limpar</button>
+        <button type="button" class="btn gho sm" data-acao="av-digitar">Digitar</button>
+        ${salvos ? '<button type="button" class="btn gho sm" data-acao="av-salvos">Um jogo salvo</button>' : ''}
+      </div>
+      ${a.digitar ? `<form class="campo" data-form="av-digitar" style="margin-top:10px"><span>Cole ou digite as dezenas separadas por espaço</span>
+        <div class="busca"><input class="entrada mono" name="texto" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01 04 07 10 …" style="padding-left:11px">
+        <button class="btn pri" type="submit">Avaliar</button></div></form>` : ''}
+      ${valido ? cartaoNota(j, h, a) : `<p class="info-sel">${falta}</p>`}
+    </div>`;
+  }
+
+  function cartaoNota(j, h, a) {
+    const r = LL.avaliacao.avaliar(j, a.aposta, h[h.length - 1], h);
+    const ret = C.retrospecto(j, a.aposta, 0, h);
+    const tab = C.tabelaChances(j, r.n);
+    const rotulo = { boa: 'Boa aposta', razoavel: 'Razoável', fraca: 'Fraca' }[r.veredito];
+    const foraDoComum = r.formato.medidas.filter((m) => !m.ok);
+    const resumo = r.veredito === 'boa' ? 'Formato comum e sem desenho que muita gente joga.'
+      : r.divisao.alertas.length && foraDoComum.length ? 'Formato fora do comum e com desenho que muita gente joga.'
+        : r.divisao.alertas.length ? 'Formato comum, mas com desenho que muita gente joga.'
+          : 'Formato fora do comum em ' + foraDoComum.map((m) => A.METRICAS[m.nome].nome.toLowerCase()).join(', ') + '.';
+    const barra = (rot, v, expl) => `<div class="nota-parte"><div class="np-l"><span>${rot}</span><b>${F.dec(v, 1)}</b></div>
+      <div class="medidor"><i style="width:${v * 10}%"></i></div><small>${expl}</small></div>`;
+    return `<div class="nota-card nota-${r.veredito}">
+      <div class="nota-topo">
+        <div class="nota-num"><b>${F.dec(r.nota, 1)}</b><small>de 10</small></div>
+        <div class="nota-tx"><span class="badge ${r.veredito === 'boa' ? 'ok' : r.veredito === 'razoavel' ? 'new' : 'warn'}">${rotulo}</span><p>${resumo}</p></div>
+      </div>
+      ${barra('Formato', r.formato.nota, 'o quanto parece com os sorteios de verdade')}
+      ${barra('Divisão do prêmio', r.divisao.nota, 'sem desenhos populares, se ganhar divide com menos gente')}
+      <div class="tab-rola"><table class="tabela">
+        <thead><tr><th>Medida</th><th class="d">Sua aposta</th><th class="d">Típico</th><th class="d"></th></tr></thead>
+        <tbody>${r.formato.medidas.map((m) => `<tr><td>${A.METRICAS[m.nome].nome}</td><td class="d"><b>${m.valor}</b></td><td class="d">${m.tipico[0]}–${m.tipico[1]}</td>
+          <td class="d">${m.ok ? '<span class="badge ok">comum</span>' : `<span class="badge ${m.ponta < 0.01 ? 'warn' : 'new'}">${m.ponta < 0.01 ? 'muito raro' : 'incomum'}</span>`}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${r.divisao.alertas.length ? r.divisao.alertas.map((x) => aviso(F.esc(x.texto), x.peso >= 4 ? 'bad' : '')).join('')
+        : `<p class="aviso-linha info">${ico('ok', 16)}<span>Nenhum desenho que muita gente joga: sem sequência longa, progressão, fileira do volante${j.max > 31 ? ', datas' : ''} ou resultado antigo.</span></p>`}
+      <p class="texto">Na história: melhor resultado <b>${ret.melhor} acertos</b>; teria sido premiada em <b>${F.int(ret.concursosPremiados)}</b> dos ${F.int(ret.T)} concursos (o acaso dá ${F.int(ret.T * tab.algum)}).</p>
+      <p class="nota" style="margin:0">A nota não mede chance: ${LL.nomeFaixa(j, j.faixas[0]).toLowerCase()} continua ${F.umEm(r.chance)}, igual a qualquer aposta de ${r.n} dezenas.</p>
+      ${j.temMes ? `<label class="campo"><span>Mês de Sorte (para salvar)</span><select class="entrada" data-campo="av-mes"><option value="0">Escolha o mês</option>${LL.MESES.slice(1).map((m, i) => `<option value="${i + 1}" ${a.mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}
+      <div class="acoes-linha">
+        <button type="button" class="btn gho sm" data-acao="av-copiar">${ico('copiar')}Copiar</button>
+        <button type="button" class="btn pri sm" data-acao="av-salvar">${ico('salvar')}Salvar em Meus jogos</button>
+      </div>
+    </div>`;
+  }
+
+  function abrirSalvosAv() {
+    const j = lot();
+    const lista = J.listar().filter((g) => g.jogo === j.id);
+    abrirFolha('Avaliar um jogo salvo', lista.map((g) => `<button class="opt" type="button" data-acao="av-usar" data-id="${g.id}">
+      <span class="ico">${ico('jogos', 17)}</span><span class="d"><span class="dezenas-mono">${g.dezenas.map(dz).join(' ')}</span>
+      <small>salva em ${F.data(g.criadoEm.slice(0, 10))}${g.origem ? ' · ' + F.esc(g.origem) : ''}</small></span></button>`).join(''), 'av-salvos');
   }
 
   /* ---------- formato: uma escolha por medida, guardada por loteria ---------- */
@@ -1459,6 +1536,36 @@
       const r = J.salvar(j.id, cf.aposta, cf.mes, 'conferir');
       toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
     },
+    // avalie seus números
+    'av-dezena': (b) => {
+      const j = lot(), a = cfgAv(j), n = Number(b.dataset.n);
+      if (a.aposta.includes(n)) a.aposta = a.aposta.filter((x) => x !== n);
+      else {
+        if (a.aposta.length >= j.aposta[1]) { toast(`A ${j.nome} aceita no máximo ${j.aposta[1]} dezenas.`); return; }
+        a.aposta = a.aposta.concat(n).sort((x, y) => x - y);
+      }
+      renderEstatisticas();
+    },
+    'av-limpar': () => { cfgAv(lot()).aposta = []; renderEstatisticas(); },
+    'av-digitar': () => { const a = cfgAv(lot()); a.digitar = !a.digitar; renderEstatisticas(); const i = $('[data-form="av-digitar"] input'); if (i) i.focus(); },
+    'av-salvos': () => abrirSalvosAv(),
+    'av-usar': (b) => {
+      const g = J.listar().find((x) => x.id === b.dataset.id);
+      if (!g) return;
+      cfgAv(lot()).aposta = g.dezenas.slice();
+      cfgAv(lot()).mes = g.mes || 0;
+      fecharFolha();
+      renderEstatisticas();
+      const el = $('#blocoAvaliar .nota-card');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    'av-copiar': () => { const j = lot(), a = cfgAv(j); copiar(textoAposta(j, a.aposta, a.mes)); },
+    'av-salvar': () => {
+      const j = lot(), a = cfgAv(j);
+      if (j.temMes && !a.mes) { toast('Escolha o Mês de Sorte para salvar.'); return; }
+      const r = J.salvar(j.id, a.aposta, a.mes, 'avaliada');
+      toast(r.ok ? `Salva em Meus jogos. Vale a partir do concurso ${F.int(J.inicio(r.jogo))}.` : cap(r.motivo) + '.');
+    },
     // formato (estatísticas)
     'formato-tirar': () => { delete escolhasDe(lot())[estado.metrica]; gravarEscolhas(); renderEstatisticas(); },
     'formato-limpar': () => { escolhas[lot().id] = {}; gravarEscolhas(); renderEstatisticas(); },
@@ -1559,6 +1666,7 @@
     const j = lot();
     if (c === 'ger-mes') { cfgGerador(j).mes = Number(e.target.value); renderGerador(); }
     if (c === 'conf-mes') { cfgConf(j).mes = Number(e.target.value); renderConferir(); }
+    if (c === 'av-mes') { cfgAv(j).mes = Number(e.target.value); }
   });
 
   document.addEventListener('toggle', (e) => {
@@ -1574,6 +1682,19 @@
     if (f === 'ir-concurso') {
       const n = Number(new FormData(e.target).get('n'));
       if (n) abrirConcurso(n);
+    }
+    if (f === 'av-digitar') {
+      const j = lot();
+      const nums = String(new FormData(e.target).get('texto') || '').match(/\d+/g) || [];
+      const d = Array.from(new Set(nums.map(Number))).filter((x) => x >= j.min && x <= j.max).sort((a, b) => a - b);
+      if (!d.length) { toast('Nenhuma dezena válida no texto.'); return; }
+      const a = cfgAv(j);
+      a.aposta = d.slice(0, j.aposta[1]);
+      a.digitar = false;
+      renderEstatisticas();
+      if (nums.length > d.length || d.length > j.aposta[1]) toast('Algumas dezenas repetidas ou fora do volante foram ignoradas.');
+      const el = $('#blocoAvaliar .nota-card');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     if (f === 'conf-digitar') {
       const j = lot();
