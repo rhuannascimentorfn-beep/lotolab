@@ -1,14 +1,12 @@
 # Publica o LotoLab no GitHub Pages.
-# Roda a cada envio para a master, duas vezes por dia (para o site sair com os
-# concursos novos mesmo sem versão nova) e pelo botão "Run workflow".
+# Roda a cada envio para a master (o gerar.mjs envia cada versão) e pelo botão "Run workflow".
+# Sem agendamento diário: a API da CAIXA responde 403 aos servidores do GitHub (testado
+# 15/12/2026). Quem abre o site no Brasil busca os concursos novos direto na CAIXA.
 name: Site
 
 on:
   push:
     branches: [master]
-  schedule:
-    - cron: '40 1 * * *'    # 22:40 em Brasília: depois dos sorteios das 20h
-    - cron: '0 12 * * *'    # 9h: pega o que a CAIXA publicou de madrugada
   workflow_dispatch:
 
 permissions:

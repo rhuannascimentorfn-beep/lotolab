@@ -11,10 +11,24 @@ android {
         versionCode 406                  // gerar.mjs: maior*100 + menor (4.0 = 400; o antigo 3.0 era 3)
         versionName "4.6"
     }
+    // No GitHub (robô do APK) a chave do PC chega pelo segredo ASSINATURA_APK e o
+    // caminho vem em LOTOLAB_CHAVE; aqui no PC vale a chave debug de sempre.
+    def chaveNuvem = System.getenv('LOTOLAB_CHAVE')
+    signingConfigs {
+        if (chaveNuvem) {
+            nuvem {
+                storeFile file(chaveNuvem)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug   // assinado em debug p/ instalar direto, como as versões antigas
+            // assinado com a chave debug do PC p/ instalar direto, como as versões antigas
+            signingConfig chaveNuvem ? signingConfigs.nuvem : signingConfigs.debug
         }
     }
     compileOptions {

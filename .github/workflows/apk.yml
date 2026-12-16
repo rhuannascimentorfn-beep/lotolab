@@ -52,8 +52,8 @@ jobs:
           ASSINATURA_APK: ${{ secrets.ASSINATURA_APK }}
         run: |
           test -n "$ASSINATURA_APK" || { echo "::error::falta o segredo ASSINATURA_APK"; exit 1; }
-          mkdir -p ~/.android
-          echo "$ASSINATURA_APK" | base64 -d > ~/.android/debug.keystore
+          echo "$ASSINATURA_APK" | base64 -d > "$RUNNER_TEMP/chave.p12"
+          echo "LOTOLAB_CHAVE=$RUNNER_TEMP/chave.p12" >> "$GITHUB_ENV"
 
       - name: Compilar
         run: bash ./gradlew assembleRelease --console=plain --no-daemon
@@ -66,7 +66,7 @@ jobs:
           test "$DIGITAL" = "$DIGITAL_ESPERADA" || { echo "::error::assinatura diferente da do PC: não instalaria por cima"; exit 1; }
           cp "$APK" "LotoLab-$TAG.apk"
           sha256sum "LotoLab-$TAG.apk" > "LotoLab-$TAG.apk.sha256"
-          rm -f ~/.android/debug.keystore
+          rm -f "$LOTOLAB_CHAVE"
 
       - name: Publicar em Releases
         env:
