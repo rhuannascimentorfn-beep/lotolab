@@ -147,3 +147,22 @@ Se a CAIXA reajustar os preços, troque o `preco` da loteria em `js/loterias.js`
 O projeto antigo continua intacto em `Documentos\Codex\2026-06-08\quero-criar-um-c-digo-onde`.
 
 Loteria é jogo de azar: nenhuma estatística muda a chance de acerto.
+
+## Na nuvem (GitHub)
+
+- Código: https://github.com/rhuannascimentorfn-beep/lotolab (público, sem senha nem dado pessoal)
+- Site / app instalável no PC e no celular: https://rhuannascimentorfn-beep.github.io/lotolab/
+  (no Chrome/Edge: ícone "Instalar" na barra de endereço; no celular: menu ⋮ → "Instalar app")
+- APK de cada versão: https://github.com/rhuannascimentorfn-beep/lotolab/releases
+
+`node gerar.mjs X.Y "nota"` envia a versão sozinho (`--sem-push` para não enviar). Aí entram os robôs de `.github/workflows`:
+- **Site**: a cada envio para a master, testa e publica no GitHub Pages com trava de segurança (CSP).
+- **APK**: a cada etiqueta vX.Y, compila e publica em Releases. A chave do PC fica no segredo `ASSINATURA_APK`,
+  e o robô só publica se a assinatura bater com a do PC (senão o APK não instalaria por cima).
+
+A API da CAIXA responde 403 aos servidores do GitHub, então o robô não atualiza o histórico. Quem abre
+o site ou o app no Brasil busca os concursos novos direto na CAIXA, e o histórico embutido sai do PC a cada versão.
+
+Proteções ligadas no repositório: bloqueio de envio de senha/chave (push protection), alertas e correções
+do Dependabot, master sem apagar nem reescrever, robôs só com ações do GitHub ou verificadas e presas por
+versão, token dos robôs só leitura, relato privado de falhas (SECURITY.md).
