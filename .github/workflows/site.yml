@@ -1,0 +1,73 @@
+# Publica o LotoLab no GitHub Pages.
+# Roda a cada envio para a master, duas vezes por dia (para o site sair com os
+# concursos novos mesmo sem versão nova) e pelo botão "Run workflow".
+name: Site
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '40 1 * * *'    # 22:40 em Brasília: depois dos sorteios das 20h
+    - cron: '0 12 * * *'    # 9h: pega o que a CAIXA publicou de madrugada
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Histórico do dia (API da CAIXA)
+        run: |
+          if node ferramentas/atualizar-base.mjs; then
+            echo "histórico atualizado pela CAIXA"
+          else
+            echo "::warning::A CAIXA não respondeu ao GitHub: o site sai com o histórico do repositório (o app completa sozinho ao abrir)"
+            node ferramentas/atualizar-base.mjs --offline
+          fi
+
+      - name: Testes do motor
+        run: node testes/teste.mjs
+
+      - name: Montar o site
+        run: |
+          mkdir -p _site
+          cp -r app/src/main/assets/www/. _site/
+          # trava de segurança do navegador: o site só roda os próprios scripts
+          # e só conversa com ele mesmo e com a API da CAIXA
+          CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://servicebus2.caixa.gov.br; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+          sed -i "s|<meta charset=\"utf-8\">|<meta charset=\"utf-8\">\n  <meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">\n  <meta name=\"referrer\" content=\"no-referrer\">|" _site/index.html
+          grep -q 'Content-Security-Policy' _site/index.html
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

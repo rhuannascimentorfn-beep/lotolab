@@ -1,0 +1,7 @@
+# Avisa e abre correção quando sair versão nova (ou falha de segurança) nas ações dos robôs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

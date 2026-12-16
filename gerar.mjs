@@ -6,6 +6,7 @@
  * Opções:  --sem-base  não consulta a CAIXA (usa o histórico que já está em ferramentas/base)
  *          --sem-apk   não compila o APK (só o LotoLab.html; o Gradle demora)
  *          --sem-git   não grava a versão no Git
+ *          --sem-push  grava no Git mas não envia para o GitHub
  *
  * O que ele faz, em ordem (mesmo esquema do Duel Calc e do Remédio dos Cães):
  *   1. atualiza o histórico embutido com os concursos que saíram (ferramentas/atualizar-base.mjs);
@@ -15,7 +16,8 @@
  *   5. compila o APK;
  *   6. guarda tudo em versoes/ (LotoLab-vX.Y.apk e .html) e copia para a raiz;
  *   7. anota a linha no VERSOES.md;
- *   8. grava a versão no Git (commit + etiqueta vX.Y), para dar para voltar ao código de qualquer versão.
+ *   8. grava a versão no Git (commit + etiqueta vX.Y), para dar para voltar ao código de qualquer versão;
+ *   9. envia para o GitHub: o robô republica o site e compila o APK em Releases (.github/workflows).
  *
  * Rodar de novo a mesma versão refaz tudo sem duplicar nada.
  */
@@ -36,9 +38,10 @@ const nota = args[1] && !args[1].startsWith('--') ? args[1] : '';
 const semBase = args.includes('--sem-base');
 const semApk = args.includes('--sem-apk');
 const semGit = args.includes('--sem-git');
+const semPush = args.includes('--sem-push');
 
 if (!versao || !/^\d+\.\d+$/.test(versao)) {
-  console.error('uso: node gerar.mjs <versao> "o que mudou" [--sem-base] [--sem-apk] [--sem-git]\n' +
+  console.error('uso: node gerar.mjs <versao> "o que mudou" [--sem-base] [--sem-apk] [--sem-git] [--sem-push]\n' +
                 'exemplo: node gerar.mjs 4.1 "filtro novo no gerador"');
   process.exit(1);
 }
@@ -146,16 +149,35 @@ if (!semGit) {
   } else {
     git('add', '-A');
     const mudou = git('diff', '--cached', '--quiet').status !== 0;
-    // refazendo a mesma versão: corrige o commit dela em vez de empilhar outro
+    // refazendo a mesma versão: corrige o commit dela em vez de empilhar outro,
+    // a não ser que ele já esteja no GitHub (a master de lá não aceita reescrever)
     const ultimo = git('log', '-1', '--format=%s').stdout.trim();
     const mesma = ultimo.startsWith(`v${versao} `);
+    const temGithub = git('remote').stdout.split(/\s+/).includes('origin');
+    const jaEnviado = temGithub && /origin\//.test(git('branch', '-r', '--contains', 'HEAD').stdout);
+    const corrigir = mesma && !jaEnviado;
     if (mudou) {
-      const c = mesma ? git('commit', '-q', '--amend', '--no-edit') : git('commit', '-q', '-m', `v${versao} — ${nota}`);
+      const c = corrigir ? git('commit', '-q', '--amend', '--no-edit') : git('commit', '-q', '-m', `v${versao} — ${nota}`);
       if (c.status !== 0) console.log(c.stdout + c.stderr);
     }
     git('tag', '-f', `v${versao}`);
-    console.log(mudou ? `${mesma ? 'commit da versão corrigido' : 'commit gravado'} e etiqueta v${versao} (git log --oneline mostra o histórico)`
+    console.log(mudou ? `${corrigir ? 'commit da versão corrigido' : 'commit gravado'} e etiqueta v${versao} (git log --oneline mostra o histórico)`
       : `nada mudou no código; etiqueta v${versao} no último commit`);
+
+    /* ---------- 9. GitHub: site + APK na nuvem ---------- */
+    if (temGithub && !semPush) {
+      passo('GitHub');
+      const p1 = git('push', '-q', 'origin', 'HEAD');
+      const p2 = p1.status === 0 ? git('push', '-q', '-f', 'origin', `refs/tags/v${versao}`) : p1;
+      if (p2.status !== 0) {
+        console.log('não consegui enviar para o GitHub (sem internet ou sem login?). A versão ficou só aqui.\n' +
+          'Para enviar depois: git push origin HEAD && git push -f origin v' + versao + '\n' + (p2.stderr || ''));
+      } else {
+        console.log('enviado: o site se atualiza sozinho em ~2 min e o APK aparece em Releases em ~10 min\n' +
+          '  https://rhuannascimentorfn-beep.github.io/lotolab/\n' +
+          '  https://github.com/rhuannascimentorfn-beep/lotolab/releases');
+      }
+    }
   }
 }
 console.log(`\nLotoLab ${versao} pronto.`);

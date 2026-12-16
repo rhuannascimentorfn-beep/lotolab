@@ -1,0 +1,83 @@
+# Compila o APK de cada versão e põe para baixar em "Releases".
+# Dispara quando o gerar.mjs envia a etiqueta vX.Y (ou pelo botão "Run workflow").
+# O APK sai assinado com a mesma chave do PC (segredo ASSINATURA_APK), então
+# instala por cima do que já está no celular sem perder os jogos salvos.
+name: APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Etiqueta a compilar (ex.: v4.6)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # só para publicar o APK em Releases
+    env:
+      TAG: ${{ inputs.versao || github.ref_name }}
+      # impressão digital da chave do PC: o APK só é publicado se a assinatura for esta
+      DIGITAL_ESPERADA: a276febd8f9c583faff26bfd780542c772d7fbdb31a69bbfb8da887aedcf11cf
+    steps:
+      - name: Conferir etiqueta
+        run: echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+$'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK 36
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Chave de assinatura
+        env:
+          ASSINATURA_APK: ${{ secrets.ASSINATURA_APK }}
+        run: |
+          test -n "$ASSINATURA_APK" || { echo "::error::falta o segredo ASSINATURA_APK"; exit 1; }
+          mkdir -p ~/.android
+          echo "$ASSINATURA_APK" | base64 -d > ~/.android/debug.keystore
+
+      - name: Compilar
+        run: bash ./gradlew assembleRelease --console=plain --no-daemon
+
+      - name: Conferir assinatura
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          DIGITAL=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "assinatura: $DIGITAL"
+          test "$DIGITAL" = "$DIGITAL_ESPERADA" || { echo "::error::assinatura diferente da do PC: não instalaria por cima"; exit 1; }
+          cp "$APK" "LotoLab-$TAG.apk"
+          sha256sum "LotoLab-$TAG.apk" > "LotoLab-$TAG.apk.sha256"
+          rm -f ~/.android/debug.keystore
+
+      - name: Publicar em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${TAG#v}"
+          NOTA=$(grep -m1 "^| $V |" VERSOES.md | awk -F'|' '{print $5}' | sed 's/^ *//;s/ *$//')
+          NOTAS=$(printf '%s\n\nInstale o APK no Android (ele entra por cima da versão anterior e mantém os jogos salvos).\nNo PC, abra o site e use "Instalar LotoLab" na barra do navegador.' "${NOTA:-LotoLab $V}")
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "LotoLab $V" --notes "$NOTAS"
+            gh release upload "$TAG" "LotoLab-$TAG.apk" "LotoLab-$TAG.apk.sha256" --clobber
+          else
+            gh release create "$TAG" "LotoLab-$TAG.apk" "LotoLab-$TAG.apk.sha256" --title "LotoLab $V" --notes "$NOTAS" --latest
+          fi
